@@ -76,4 +76,5 @@ obj-$(CONFIG_PINCTRL_X1E80100)	+= pinctrl-x1e80100.o
 obj-$(CONFIG_PINCTRL_TLMM_TEST) += tlmm-test.o
 
 # tundra (from seventeen-6.1)
+obj-$(CONFIG_PINCTRL_LAGOON) += pinctrl-lagoon.o
 obj-$(CONFIG_PINCTRL_LAHAINA)	+= pinctrl-lahaina.o

@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+/dts-v1/;
+
+#include "lagoon.dtsi"
+
+/ {
+	model = "Xiaomi Mi 10T Lite 5G";
+	compatible = "xiaomi,gauguin", "qcom,lagoon";
+	qcom,board-id = <0x23 0>;
+};
+
+&ufsphy_mem {
+	compatible = "qcom,ufs-phy-qmp-v3";
+
+	vdda-phy-supply = <&L18A>;
+	vdda-pll-supply = <&L22A>;
+	vdda-phy-max-microamp = <62900>;
+	vdda-pll-max-microamp = <18300>;
+
+	status = "ok";
+};
+
+&ufshc_mem {
+	vdd-hba-supply = <&gcc_ufs_phy_gdsc>;
+	vdd-hba-fixed-regulator;
+	vcc-supply = <&L7E>;
+	vcc-voltage-level = <2950000 2960000>;
+	vccq2-supply = <&L12A>;
+	vccq2-voltage-level = <1800000 1800000>;
+	vcc-max-microamp = <800000>;
+	vccq2-max-microamp = <800000>;
+
+	qcom,vddp-ref-clk-supply = <&L22A>;
+	qcom,vddp-ref-clk-max-microamp = <100>;
+	qcom,vddp-ref-clk-min-uV = <1152000>;
+	qcom,vddp-ref-clk-max-uV = <1200000>;
+	status = "ok";
+};
+
+&qusb_phy0 {
+	qcom,qusb-phy-init-seq =
+			/* <value reg_offset> */
+			<0x23 0x210 /* PWR_CTRL1 */
+			 0x03 0x04  /* PLL_ANALOG_CONTROLS_TWO */
+			 0x7c 0x18c /* PLL_CLOCK_INVERTERS */
+			 0x80 0x2c  /* PLL_CMODE */
+			 0x0a 0x184 /* PLL_LOCK_DELAY */
+			 0x19 0xb4  /* PLL_DIGITAL_TIMERS_TWO */
+			 0x40 0x194 /* PLL_BIAS_CONTROL_1 */
+			 0x17 0x198 /* PLL_BIAS_CONTROL_2 */
+			 0x21 0x214 /* PWR_CTRL2 */
+			 0x08 0x220 /* IMP_CTRL1 */
+			 0x58 0x224 /* IMP_CTRL2 */
+			 0x47 0x240 /* TUNE1 */
+			 0x29 0x244 /* TUNE2 */
+			 0xca 0x248 /* TUNE3 */
+			 0x02 0x24c /* TUNE4 */
+			 0x03 0x250 /* TUNE5 */
+			 0x30 0x23c /* CHG_CTRL2 */
+			 0x22 0x210>; /* PWR_CTRL1 */
+};
+
+&usb_qmp_dp_phy {
+	status = "disabled";
+};
+
+&usb0 {
+	/*
+	 * The PM7250B charger and PD PHY extcons have no driver yet;
+	 * without extcon, dwc3-msm starts in peripheral mode.
+	 */
+	/delete-property/ extcon;
+
+	dwc3@a600000 {
+		usb-phy = <&qusb_phy0>, <&usb_nop_phy>;
+		maximum-speed = "high-speed";
+	};
+};

@@ -5,6 +5,7 @@
 # interconnects etc. by those numbers.
 # Base DTBs (go into vendor_boot) and the board overlays (go into dtbo).
 # ABL picks the base by qcom,msm-id and the overlay by qcom,msm-id/board-id.
+dtb-$(CONFIG_ARCH_QCOM) += gauguin.dtb
 dtb-$(CONFIG_ARCH_QCOM) += lahaina-moto-base-v2.1.dtb \
 	lahaina-moto-base.dtb \
 	lahaina-tundra-evb-overlay.dtbo \

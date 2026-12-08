@@ -244,6 +244,13 @@ menuconfig PHY_QCOM_UFS
 	  driver enables the UFS PHY support for Qualcomm Technologies, Inc.
 	  chips.
 
+config PHY_QCOM_UFS_V3
+	tristate "Qualcomm Technologies, Inc. UFS QMP v3 PHY driver"
+	depends on PHY_QCOM_UFS
+	help
+	  Support for the 10nm UFS QMP v3 PHY present on QCOM chipsets such
+	  as lagoon.
+
 config PHY_QCOM_UFS_V4
 	tristate
 	default PHY_QCOM_UFS

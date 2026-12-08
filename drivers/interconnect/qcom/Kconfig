@@ -387,6 +387,17 @@ config INTERCONNECT_QCOM_EPSS_L3
 config INTERCONNECT_QCOM_QOS
 	tristate
 
+config INTERCONNECT_QCOM_LAGOON
+	tristate "LAGOON interconnect driver"
+	depends on INTERCONNECT_QCOM
+	depends on OF
+	select INTERCONNECT_QCOM_BCM_VOTER
+	select INTERCONNECT_QCOM_RPMH
+	help
+	  This is a driver for the Qualcomm Technologies, Inc. Network-on-Chip
+	  on Lagoon (SM6350/SM7225) platforms, with the topology of the
+	  msm-4.19 lagoon bus description.
+
 config INTERCONNECT_QCOM_LAHAINA
 	tristate "LAHAINA interconnect driver"
 	depends on INTERCONNECT_QCOM

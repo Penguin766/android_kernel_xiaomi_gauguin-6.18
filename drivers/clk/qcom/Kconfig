@@ -1588,6 +1588,50 @@ config MSM_CLK_AOP_QMP
 	  Say Y to support the clocks managed by AOP on platforms such as
 	  lahaina (e.g. the QDSS clock).
 
+config SDM_GCC_LAGOON
+	tristate "Lagoon Global Clock Controller"
+	depends on COMMON_CLK_QCOM
+	help
+	  Support for the global clock controller on Qualcomm Technologies, Inc
+	  Lagoon (SM6350/SM7225) devices.
+	  Say Y if you want to use peripheral devices such as UART, SPI, I2C,
+	  USB, UFS, SD/eMMC, etc.
+
+config SDM_CAMCC_LAGOON
+	tristate "Lagoon Camera Clock Controller"
+	select SDM_GCC_LAGOON
+	help
+	  Support for the camera clock controller on Qualcomm Technologies,
+	  Inc. Lagoon (SM6350/SM7225) devices.
+
+config SDM_DISPCC_LAGOON
+	tristate "Lagoon Display Clock Controller"
+	select SDM_GCC_LAGOON
+	help
+	  Support for the display clock controller on Qualcomm Technologies,
+	  Inc. Lagoon (SM6350/SM7225) devices.
+
+config SDM_GPUCC_LAGOON
+	tristate "Lagoon Graphics Clock Controller"
+	select SDM_GCC_LAGOON
+	help
+	  Support for the graphics clock controller on Qualcomm Technologies,
+	  Inc. Lagoon (SM6350/SM7225) devices.
+
+config SDM_NPUCC_LAGOON
+	tristate "Lagoon NPU Clock Controller"
+	select SDM_GCC_LAGOON
+	help
+	  Support for the npu clock controller on Qualcomm Technologies,
+	  Inc. Lagoon (SM6350/SM7225) devices.
+
+config SDM_VIDEOCC_LAGOON
+	tristate "Lagoon Video Clock Controller"
+	select SDM_GCC_LAGOON
+	help
+	  Support for the video clock controller on Qualcomm Technologies,
+	  Inc. Lagoon (SM6350/SM7225) devices.
+
 config SM_GCC_LAHAINA
 	tristate "Lahaina Global Clock Controller"
 	depends on COMMON_CLK_QCOM

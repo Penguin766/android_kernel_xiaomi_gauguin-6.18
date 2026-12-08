@@ -25,4 +25,5 @@ obj-$(CONFIG_KEYSTONE_USB_PHY)		+= phy-keystone.o
 
 # tundra (from seventeen-6.1)
 obj-$(CONFIG_USB_MSM_SSPHY_QMP)		+= phy-msm-ssusb-qmp.o
+obj-$(CONFIG_MSM_QUSB_PHY)		+= phy-msm-qusb-v2.o
 obj-$(CONFIG_MSM_HSUSB_PHY)		+= phy-msm-snps-hs.o

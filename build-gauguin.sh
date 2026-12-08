@@ -15,4 +15,4 @@ $M gki_defconfig
 $SRC/scripts/kconfig/merge_config.sh -m -O "$OUT" "$OUT/.config" \
 	"$SRC/arch/arm64/configs/vendor/gauguin.config" >/dev/null
 $M olddefconfig
-nice $M -j${JOBS:-32} Image dtbs
+nice $M -j${JOBS:-32} Image Image.gz dtbs

@@ -16,6 +16,11 @@
 	qcom,pmic-id = <0x36 0 0 0>;
 };
 
+&restart_pshold {
+	/* Keep DDR, and with it ramoops, across every reboot */
+	qcom,force-warm-reboot;
+};
+
 &ufsphy_mem {
 	compatible = "qcom,ufs-phy-qmp-v3";
 

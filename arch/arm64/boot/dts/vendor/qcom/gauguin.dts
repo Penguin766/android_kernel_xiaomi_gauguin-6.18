@@ -21,6 +21,10 @@
 	qcom,force-warm-reboot;
 };
 
+&qcom_seecom {
+	qcom,no-user-contig-mem-support;
+};
+
 &ufsphy_mem {
 	compatible = "qcom,ufs-phy-qmp-v3";
 

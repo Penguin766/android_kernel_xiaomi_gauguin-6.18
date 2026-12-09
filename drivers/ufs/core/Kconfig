@@ -8,6 +8,13 @@
 #	Santosh Yaraganavi <santosh.sy@samsung.com>
 #	Vinayak Holikatti <h.vinayak@samsung.com>
 
+config SCSI_UFS_QUERY_IOCTL
+	bool "UFS_IOCTL_QUERY SCSI ioctl"
+	help
+	  Provide the msm UFS_IOCTL_QUERY SCSI ioctl, which reads UFS device
+	  descriptors, attributes and flags, for vendor userspace such as
+	  the QTI RPMB listener.
+
 config SCSI_UFS_BSG
 	bool "Universal Flash Storage BSG device node"
 	select BLK_DEV_BSGLIB

@@ -3,6 +3,7 @@
 /dts-v1/;
 
 #include "lagoon.dtsi"
+#include "gauguin-display.dtsi"
 
 / {
 	model = "Xiaomi Mi 10T Lite 5G";

@@ -1200,10 +1200,9 @@
 	};
 };
 
-/* Cooling-map targets for the GPU and NPU until their nodes are added */
+/* Cooling-map target for the NPU until its node is added */
 / {
 	cooling-placeholders {
-		msm_gpu: placeholder-msm-gpu { #cooling-cells = <2>; };
 		msm_npu: placeholder-msm-npu { #cooling-cells = <2>; };
 	};
 };
@@ -1220,3 +1219,5 @@
 #include "lagoon-pmic-thermal.dtsi"
 #include "lagoon-thermal.dtsi"
 #include "lagoon-ion.dtsi"
+#include "lagoon-sde.dtsi"
+#include "lagoon-gpu.dtsi"

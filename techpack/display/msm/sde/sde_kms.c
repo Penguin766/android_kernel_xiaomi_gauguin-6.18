@@ -4937,6 +4937,10 @@ static int _sde_kms_get_splash_data(struct sde_splash_data *data)
 	}
 
 	node = of_find_node_by_name(parent, node_name);
+	/* msm-4.19 DTs (and their bootloaders) use cont_splash_region */
+	if (!node)
+		node = of_find_node_by_name(of_node_get(parent),
+					    "cont_splash_region");
 	if (!node) {
 		SDE_DEBUG("failed to find node %s\n", node_name);
 		return -EINVAL;

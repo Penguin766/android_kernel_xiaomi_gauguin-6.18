@@ -50,6 +50,13 @@ config QCOM_LEGACY_ION
 	  2, msm heap IDs) on top of the qcom DMA-BUF heaps, for vendor
 	  blobs built against the VNDK v30 libion.
 
+config QCOM_LEGACY_ION_MSM419_IDS
+	bool "Use the msm-4.19 heap IDs for /dev/ion"
+	depends on QCOM_LEGACY_ION
+	help
+	  Number the /dev/ion heaps as the msm-4.19 uapi did, for vendor
+	  blobs built against a 4.19 kernel.
+
 config QCOM_DMABUF_HEAPS_SYSTEM
 	bool "QCOM DMA-BUF System Heap"
 	depends on QCOM_DMABUF_HEAPS

@@ -74,6 +74,32 @@ static const struct legacy_ion_heap legacy_ion_heaps[] = {
 	  .heap = "qcom,system", .uncached_heap = "qcom,system-uncached" },
 };
 
+/*
+ * The msm-4.19 heap IDs (uapi msm_ion.h), for vendor blobs built against a
+ * 4.19 kernel. In-kernel ion_alloc() callers keep the 5.4 IDs.
+ */
+#if IS_ENABLED(CONFIG_QCOM_LEGACY_ION_MSM419_IDS)
+static const struct legacy_ion_heap msm419_ion_heaps[] = {
+	{ .id = 25, .name = "system", .type = ION_HEAP_TYPE_SYSTEM,
+	  .heap = "qcom,system", .uncached_heap = "qcom,system-uncached" },
+	{ .id = 9, .name = "secure_heap", .type = ION_HEAP_TYPE_SYSTEM,
+	  .pixel_heap = "qcom,secure-pixel",
+	  .non_pixel_heap = "qcom,secure-non-pixel" },
+	{ .id = 27, .name = "qsecom", .type = ION_HEAP_TYPE_DMA,
+	  .heap = "qcom,qseecom" },
+	{ .id = 19, .name = "qsecom_ta", .type = ION_HEAP_TYPE_DMA,
+	  .heap = "qcom,qseecom-ta" },
+	{ .id = 22, .name = "adsp", .type = ION_HEAP_TYPE_DMA,
+	  .heap = "qcom,adsp" },
+	{ .id = 0, .name = "ion_system_heap", .type = ION_HEAP_TYPE_SYSTEM,
+	  .heap = "qcom,system", .uncached_heap = "qcom,system-uncached" },
+};
+
+#define uapi_ion_heaps msm419_ion_heaps
+#else
+#define uapi_ion_heaps legacy_ion_heaps
+#endif
+
 static const char *legacy_ion_backing_heap(const struct legacy_ion_heap *h,
 					   unsigned int flags)
 {
@@ -116,8 +142,8 @@ static int legacy_ion_alloc(struct ion_allocation_data *data)
 	if (!data->len)
 		return -EINVAL;
 
-	for (i = 0; i < ARRAY_SIZE(legacy_ion_heaps); i++) {
-		h = &legacy_ion_heaps[i];
+	for (i = 0; i < ARRAY_SIZE(uapi_ion_heaps); i++) {
+		h = &uapi_ion_heaps[i];
 		if (!(data->heap_id_mask & BIT(h->id)))
 			continue;
 
@@ -197,8 +223,8 @@ static int legacy_ion_query_heaps(struct ion_heap_query *query)
 	unsigned int cnt = 0;
 	int i;
 
-	for (i = 0; i < ARRAY_SIZE(legacy_ion_heaps); i++) {
-		const struct legacy_ion_heap *h = &legacy_ion_heaps[i];
+	for (i = 0; i < ARRAY_SIZE(uapi_ion_heaps); i++) {
+		const struct legacy_ion_heap *h = &uapi_ion_heaps[i];
 
 		if (!legacy_ion_heap_exists(h))
 			continue;

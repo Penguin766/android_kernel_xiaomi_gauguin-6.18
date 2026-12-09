@@ -52,6 +52,7 @@ obj-$(CONFIG_QTI_CRYPTO_COMMON) += crypto-qti.o
 obj-$(CONFIG_QCOM_SOC_SLEEP_STATS) += soc_sleep_stats.o
 crypto-qti-y += crypto-qti-common.o
 crypto-qti-$(CONFIG_QTI_HW_KEY_MANAGER_V1) += crypto-qti-hwkm.o
+crypto-qti-$(CONFIG_QTI_CRYPTO_TZ) += crypto-qti-tz.o
 obj-$(CONFIG_QTI_HW_KEY_MANAGER_V1) += hwkm_v1.o
 minidump-y   += msm_minidump.o minidump_log.o
 obj-$(CONFIG_MSM_PERFORMANCE) += msm_performance.o

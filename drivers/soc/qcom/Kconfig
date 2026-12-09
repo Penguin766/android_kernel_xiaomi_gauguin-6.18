@@ -463,6 +463,14 @@ config QTI_CRYPTO_COMMON
 	 encryption. This library implements API to program and evict
 	 keys using Trustzone or Hardware Key Manager.
 
+config QTI_CRYPTO_TZ
+	bool "Program storage encryption keys through TrustZone"
+	depends on QTI_CRYPTO_COMMON && QCOM_SCM && QTEE_SHM_BRIDGE
+	depends on !QTI_HW_KEY_MANAGER_V1
+	help
+	 Say 'Y' on targets without a Hardware Key Manager, where TrustZone
+	 programs and evicts ICE keys and derives the secret of wrapped keys.
+
 config QTI_HW_KEY_MANAGER_V1
 	tristate "Enable QTI Hardware Key Manager v1 for storage encryption"
 	default n

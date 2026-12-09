@@ -107,6 +107,7 @@ static struct arm_smmu_option_prop arm_smmu_options[] = {
 	{ ARM_SMMU_OPT_MULTI_MATCH_HANDOFF_SMR, "qcom,multi-match-handoff-smr" },
 	{ ARM_SMMU_OPT_IGNORE_NUMPAGENDXB, "qcom,ignore-numpagendxb" },
 	{ ARM_SMMU_OPT_SKIP_INIT, "qcom,skip-init" },
+	{ ARM_SMMU_OPT_GPU_CB0, "qcom,gpu-cb0" },
 	{ 0, NULL},
 };
 
@@ -1285,6 +1286,19 @@ static int arm_smmu_alloc_context_bank(struct arm_smmu_domain *smmu_domain,
 {
 	if (smmu->impl && smmu->impl->alloc_context_bank)
 		return smmu->impl->alloc_context_bank(smmu_domain, smmu, dev, start);
+
+	/*
+	 * The CP switches GPU pagetables through context bank 0 only: give it
+	 * to SID 0 (the GPU) and keep everyone else off it.
+	 */
+	if (smmu->options & ARM_SMMU_OPT_GPU_CB0) {
+		struct iommu_fwspec *fwspec = dev_iommu_fwspec_get(dev);
+
+		if (!FIELD_GET(ARM_SMMU_SMR_ID, fwspec->ids[0]))
+			return __arm_smmu_alloc_cb(smmu->context_map, 0, 1,
+						   dev, smmu_domain);
+		start = max(start, 1U);
+	}
 
 	return __arm_smmu_alloc_cb(smmu->context_map, start, smmu->num_context_banks, dev,
 				smmu_domain);

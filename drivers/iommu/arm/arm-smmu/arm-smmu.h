@@ -384,6 +384,7 @@ struct arm_smmu_device {
 #define ARM_SMMU_OPT_MULTI_MATCH_HANDOFF_SMR	(1 << 6)
 #define ARM_SMMU_OPT_IGNORE_NUMPAGENDXB	(1 << 7)
 #define ARM_SMMU_OPT_SKIP_INIT		(1 << 8)
+#define ARM_SMMU_OPT_GPU_CB0		(1 << 9)
 	u32				options;
 	enum arm_smmu_arch_version	version;
 	enum arm_smmu_implementation	model;

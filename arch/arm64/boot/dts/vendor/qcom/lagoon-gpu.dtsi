@@ -15,11 +15,19 @@
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator-levels.h>
 
+&reserved_memory {
+	gpu_zap_mem: gpu_zap_region@f0d00000 {
+		no-map;
+		reg = <0x0 0xf0d00000 0x0 0x1000>;
+	};
+};
+
 &soc {
 	pil_gpu: qcom,kgsl-hyp {
 		compatible = "qcom,pil-tz-generic";
 		qcom,pas-id = <13>;
 		qcom,firmware-name = "a615_zap";
+		memory-region = <&gpu_zap_mem>;
 	};
 
 	msm_gpu: qcom,kgsl-3d0@3d00000 {

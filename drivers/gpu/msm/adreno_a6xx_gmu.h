@@ -112,6 +112,20 @@ struct a6xx_gmu_device {
 };
 
 /* Helper function to get to a6xx gmu device from adreno device */
+/*
+ * Bits [11:9] of GMU_CM3_FW_INIT_RESULT flag an active GMU reset (assert or
+ * NMI). Legacy firmware (A630/A615 family) leaves its 0xBABEFACE boot magic
+ * in that register instead, so the bits mean nothing there.
+ */
+static inline bool a6xx_gmu_reset_active(struct a6xx_gmu_device *gmu,
+		u32 init_result)
+{
+	if (gmu->ver.core <= 0x20010004)
+		return false;
+
+	return init_result & 0xE00;
+}
+
 struct a6xx_gmu_device *to_a6xx_gmu(struct adreno_device *adreno_dev);
 
 /* Helper function to get to adreno device from a6xx gmu device */

@@ -285,7 +285,7 @@ static int poll_gmu_reg(struct adreno_device *adreno_dev,
 		 * and GMU would wait for recovery.
 		 */
 		gmu_core_regread(device, A6XX_GMU_CM3_FW_INIT_RESULT, &val);
-		if (val & 0xE00) {
+		if (a6xx_gmu_reset_active(gmu, val)) {
 			nmi = true;
 			break;
 		}

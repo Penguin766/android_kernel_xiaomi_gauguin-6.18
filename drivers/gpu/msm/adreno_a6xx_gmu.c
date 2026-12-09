@@ -2156,7 +2156,7 @@ void a6xx_gmu_send_nmi(struct kgsl_device *device, bool force)
 
 	gmu_core_regread(device, A6XX_GMU_CM3_FW_INIT_RESULT, &val);
 
-	if (val & 0xE00)
+	if (a6xx_gmu_reset_active(gmu, val))
 		return;
 
 nmi:
@@ -2435,6 +2435,20 @@ static int a6xx_gmu_first_boot(struct adreno_device *adreno_dev)
 	/* Clear any GPU faults that might have been left over */
 	adreno_clear_gpu_fault(adreno_dev);
 
+	/*
+	 * The GMU raises the GX rail through the GPU RSC/PDC as soon as it
+	 * runs (gfx_rail_on with HFI_USE_REG), so their sequences must be in
+	 * place first, as msm-4.19 does on cold boot.
+	 */
+	if (!test_bit(GMU_PRIV_PDC_RSC_LOADED, &gmu->flags)) {
+		ret = a6xx_load_pdc_ucode(adreno_dev);
+		if (ret)
+			goto err;
+
+		a6xx_load_rsc_ucode(adreno_dev);
+		set_bit(GMU_PRIV_PDC_RSC_LOADED, &gmu->flags);
+	}
+
 	ret = a6xx_gmu_device_start(adreno_dev);
 	if (ret)
 		goto err;
@@ -2451,15 +2465,6 @@ static int a6xx_gmu_first_boot(struct adreno_device *adreno_dev)
 		ret = a6xx_gmu_sptprac_enable(adreno_dev);
 		if (ret)
 			goto err;
-	}
-
-	if (!test_bit(GMU_PRIV_PDC_RSC_LOADED, &gmu->flags)) {
-		ret = a6xx_load_pdc_ucode(adreno_dev);
-		if (ret)
-			goto err;
-
-		a6xx_load_rsc_ucode(adreno_dev);
-		set_bit(GMU_PRIV_PDC_RSC_LOADED, &gmu->flags);
 	}
 
 	ret = a6xx_gmu_hfi_start(adreno_dev);

@@ -13,7 +13,19 @@
 #ifndef __MMI_DEVICE_H_INCLUDED
 #define __MMI_DEVICE_H_INCLUDED
 
+#if IS_ENABLED(CONFIG_MMI_INFO)
 bool mmi_device_is_available(struct device_node *np);
 bool mmi_check_dynamic_device_node(char *dev_name);
+#else
+static inline bool mmi_device_is_available(struct device_node *np)
+{
+	return true;
+}
+
+static inline bool mmi_check_dynamic_device_node(char *dev_name)
+{
+	return true;
+}
+#endif
 
 #endif		/* __MMI_DEVICE_H_INCLUDED */

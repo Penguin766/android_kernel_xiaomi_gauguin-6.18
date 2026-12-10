@@ -5,7 +5,7 @@
 set -euo pipefail
 SRC=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-$SRC/../../../out-kernel/gauguin-tundra-6.18}
-MKBOOTIMG=${MKBOOTIMG:-$HOME/pos-17q2/out/host/linux-x86/bin/mkbootimg}
+MKBOOTIMG=${MKBOOTIMG:-$HOME/pos-17q2/system/tools/mkbootimg/mkbootimg.py}
 IMG=$1; shift
 : "${RAMDISK:?set RAMDISK to the ramdisk cpio}"
 BASE="androidboot.hardware=qcom androidboot.memcg=1 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 cgroup.memory=nokmem,nosocket loop.max_part=7"

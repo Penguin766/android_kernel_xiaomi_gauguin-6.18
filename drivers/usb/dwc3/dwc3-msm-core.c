@@ -65,6 +65,7 @@
 
 /* time out to wait for USB cable status notification (in ms)*/
 #define SM_INIT_TIMEOUT 30000
+#define EXTCON_SYNC_EVENT_TIMEOUT_MS 1500
 
 #define DWC3_GUCTL1_IP_GAP_ADD_ON(n)	((n) << 21)
 #define DWC3_GUCTL1_IP_GAP_ADD_ON_MASK	DWC3_GUCTL1_IP_GAP_ADD_ON(7)
@@ -498,6 +499,7 @@ struct extcon_nb {
 	int			idx;
 	struct notifier_block	vbus_nb;
 	struct notifier_block	id_nb;
+	struct notifier_block	blocking_sync_nb;
 	bool is_eud;
 };
 
@@ -5147,6 +5149,35 @@ static int dwc3_msm_extcon_is_valid_source(struct dwc3_msm *mdwc)
 	return 0;
 }
 
+/* Wait up to 1.5 s for host mode to start or stop as requested by the PD stack. */
+static int dwc3_usb_blocking_sync(struct notifier_block *nb,
+				unsigned long host_enable_event, void *ptr)
+{
+	struct extcon_dev *edev = ptr;
+	struct extcon_nb *enb = container_of(nb, struct extcon_nb,
+						blocking_sync_nb);
+	struct dwc3_msm *mdwc = enb->mdwc;
+	unsigned long timeout = jiffies +
+			msecs_to_jiffies(EXTCON_SYNC_EVENT_TIMEOUT_MS);
+
+	if (!edev || !mdwc)
+		return NOTIFY_DONE;
+
+	dbg_event(0xFF, "fw_blocksync", 0);
+
+	do {
+		if (mdwc->drd_state == (host_enable_event ? DRD_STATE_HOST
+					: DRD_STATE_IDLE))
+			break;
+		msleep(50);
+	} while (time_before(jiffies, timeout));
+
+	if (!time_before(jiffies, timeout))
+		dev_err(mdwc->dev, "TIMEOUT when changing the state\n");
+
+	return 0;
+}
+
 static int dwc3_msm_extcon_register(struct dwc3_msm *mdwc)
 {
 	struct device_node *node = mdwc->dev->of_node;
@@ -5202,6 +5233,11 @@ static int dwc3_msm_extcon_register(struct dwc3_msm *mdwc)
 		if (ret < 0)
 			check_id_state = false;
 
+		mdwc->extcon[idx].blocking_sync_nb.notifier_call =
+					dwc3_usb_blocking_sync;
+		extcon_register_blocking_notifier(edev, EXTCON_USB_HOST,
+					&mdwc->extcon[idx].blocking_sync_nb);
+
 		/* Update initial VBUS/ID state */
 		if (check_vbus_state && extcon_get_state(edev, EXTCON_USB))
 			dwc3_msm_vbus_notifier(&mdwc->extcon[idx].vbus_nb,
@@ -5227,6 +5263,8 @@ err_unregister:
 						&mdwc->extcon[idx].vbus_nb);
 		extcon_unregister_notifier(mdwc->extcon[idx].edev, EXTCON_USB_HOST,
 						&mdwc->extcon[idx].id_nb);
+		extcon_unregister_blocking_notifier(mdwc->extcon[idx].edev,
+				EXTCON_USB_HOST, &mdwc->extcon[idx].blocking_sync_nb);
 	}
 	return ret;
 }

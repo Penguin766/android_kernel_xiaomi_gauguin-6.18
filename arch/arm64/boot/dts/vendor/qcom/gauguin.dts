@@ -83,7 +83,7 @@
 };
 
 &usb0 {
-	extcon = <&pm7250b_charger>;
+	extcon = <&pm7250b_pdphy>, <&pm7250b_charger>;
 
 	dwc3@a600000 {
 		usb-phy = <&qusb_phy0>, <&usb_nop_phy>;

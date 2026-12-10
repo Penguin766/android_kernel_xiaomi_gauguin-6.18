@@ -1844,6 +1844,9 @@ static int qg_get_prop_soc_decimal(struct qpnp_qg *chip, int *val)
 	static int last_hal_soc = 0;
 	union power_supply_propval pval = {0,};
 
+	if (!chip->qg_psy)
+		return -ENODATA;
+
 	rc = power_supply_get_property(chip->qg_psy,
 			POWER_SUPPLY_PROP_CAPACITY, &pval);
 	if (rc < 0) {

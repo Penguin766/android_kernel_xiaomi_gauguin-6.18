@@ -43,24 +43,6 @@
 	};
 };
 
-&pm7250b_vadc {
-	charger_skin_therm@4d {
-		reg = <ADC5_AMUX_THM1_100K_PU>;
-		label = "charger_skin_therm";
-		qcom,ratiometric;
-		qcom,hw-settle-time = <200>;
-		qcom,pre-scaling = <1 1>;
-	};
-
-	conn_therm@4f {
-		reg = <ADC5_AMUX_THM3_100K_PU>;
-		label = "conn_therm";
-		qcom,ratiometric;
-		qcom,hw-settle-time = <200>;
-		qcom,pre-scaling = <1 1>;
-	};
-};
-
 &pm7250b_charger {
 	status = "ok";
 	io-channels = <&pm7250b_vadc ADC5_USB_IN_V_16>,

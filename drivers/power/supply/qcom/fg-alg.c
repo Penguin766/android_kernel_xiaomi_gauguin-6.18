@@ -156,7 +156,7 @@ void cycle_count_update(struct cycle_counter *counter, int batt_soc,
 	mutex_lock(&counter->lock);
 
 	/* Find out which id the SOC falls in */
-	id = batt_soc / BUCKET_SOC_PCT;
+	id = min(batt_soc / BUCKET_SOC_PCT, BUCKET_COUNT - 1);
 
 	if (charge_status == POWER_SUPPLY_STATUS_CHARGING) {
 		if (!counter->started[id] && id != counter->last_bucket) {

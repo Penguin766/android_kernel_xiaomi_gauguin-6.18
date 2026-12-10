@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/iio/qcom,spmi-vadc.h>
+
+&soc {
+	gauguin_batterydata: qcom,battery-data {
+		qcom,batt-id-range-pct = <15>;
+		#include "qg-gauguin-cosmx-4820mah.dtsi"
+		#include "qg-gauguin-sunwd-4820mah.dtsi"
+	};
+};
+
+&tlmm {
+	vbus_disable {
+		vbus_disable_active: usb_vbus_active {
+			mux {
+				pins = "gpio71";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio71";
+				drive-strength = <2>;
+				bias-pull-up;
+				output-high;
+			};
+		};
+
+		vbus_disable_suspend: usb_vbus_suspend {
+			mux {
+				pins = "gpio71";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio71";
+				drive-strength = <2>;
+				bias-pull-down;
+				output-low;
+			};
+		};
+	};
+};
+
+&pm7250b_vadc {
+	charger_skin_therm@4d {
+		reg = <ADC5_AMUX_THM1_100K_PU>;
+		label = "charger_skin_therm";
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+	};
+
+	conn_therm@4f {
+		reg = <ADC5_AMUX_THM3_100K_PU>;
+		label = "conn_therm";
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		qcom,pre-scaling = <1 1>;
+	};
+};
+
+&pm7250b_charger {
+	status = "ok";
+	io-channels = <&pm7250b_vadc ADC5_USB_IN_V_16>,
+		      <&pm7250b_vadc ADC5_USB_IN_I>,
+		      <&pm7250b_vadc ADC5_CHG_TEMP>,
+		      <&pm7250b_vadc ADC5_DIE_TEMP>,
+		      <&pm7250b_vadc ADC5_AMUX_THM3_100K_PU>,
+		      <&pm7250b_vadc ADC5_SBUx>,
+		      <&pm7250b_vadc ADC5_VPH_PWR>,
+		      <&pm7250b_vadc ADC5_AMUX_THM1_100K_PU>;
+	io-channel-names = "usb_in_voltage",
+			   "usb_in_current",
+			   "chg_temp",
+			   "die_temp",
+			   "conn_temp",
+			   "sbux_res",
+			   "vph_voltage",
+			   "skin_temp";
+	qcom,sec-charger-config = <1>;
+	qcom,usb-icl-ua = <2800000>;
+	qcom,fcc-max-ua = <6000000>;
+	qcom,fv-max-uv = <4470000>;
+	qcom,non-fcc-fv-max-uv = <4450000>;
+	qcom,float-option = <1>;
+	qcom,chg-term-src = <1>;
+	qcom,chg-term-current-ma = <(-220)>;
+	qcom,auto-recharge-soc = <99>;
+	qcom,charger-temp-max = <800>;
+	qcom,smb-temp-max = <800>;
+	qcom,suspend-input-on-debug-batt;
+	qcom,fcc-stepping-enable;
+	qcom,fcc-step-delay-ms = <100>;
+	qcom,fcc-step-size-ua = <100000>;
+	qcom,smb-internal-pull-kohm = <0>;
+	qcom,en-skin-therm-mitigation;
+	qcom,sw-jeita-enable;
+	qcom,lpd-disable;
+	qcom,support-conn-therm;
+	qcom,battery-data = <&gauguin_batterydata>;
+	vbus-disable-gpio = <&tlmm 71 GPIO_ACTIVE_HIGH>;
+	pinctrl-names = "default", "vbus_disable_active", "vbus_disable_suspend";
+	pinctrl-0 = <&vbus_disable_suspend>;
+	pinctrl-1 = <&vbus_disable_active>;
+	pinctrl-2 = <&vbus_disable_suspend>;
+	qcom,distinguish-qc-class-ab;
+	mi,six-pin-step-chg-params = <4200000 6000000
+				      4400000 5400000
+				      4470000 3776000>;
+	mi,six-pin-step-chg;
+	mi,six-pin-soc-th = <10>;
+	mi,support-ffc;
+	qcom,thermal-mitigation = <3000000 2800000 2600000 2400000 2200000 2100000 2000000
+				   1800000 1600000 1500000 1400000 1200000 1000000 900000
+				   800000 500000>;
+	qcom,thermal-mitigation-icl = <2800000 2700000 2600000 2400000 2200000 2100000 2000000
+				       1800000 1600000 1500000 1400000 1300000 1200000 1100000
+				       950000 750000>;
+	qcom,thermal-mitigation-dcp = <3000000 2800000 2600000 2400000 2200000 2100000 2000000
+				       1800000 1600000 1500000 1400000 1200000 1000000 900000
+				       800000 500000>;
+	qcom,thermal-mitigation-qc2 = <4800000 4600000 4400000 4100000 3900000 3600000 3000000
+				       2600000 2000000 1500000 1400000 1200000 1000000 900000
+				       800000 500000>;
+	qcom,thermal-fcc-qc3p5 = <4500000 4400000 4200000 4100000 4000000 3800000 3600000
+				  3400000 3200000 3000000 2800000 2400000 2000000 1000000
+				  750000 750000>;
+	qcom,thermal-fcc-qc3-cp = <3600000 3500000 3400000 3300000 3200000 3100000 3000000
+				   2900000 2800000 2600000 2400000 2200000 2000000 2000000
+				   750000 700000>;
+	qcom,thermal-fcc-qc3-classb-cp = <5000000 4800000 4600000 4400000 4200000 4000000 3800000
+					  3600000 3400000 3200000 2500000 2200000 2000000 1300000
+					  1000000 700000>;
+	qcom,thermal-mitigation-pd-base = <4800000 4500000 4200000 4100000 4000000 3800000 3600000
+					   3400000 3200000 3000000 2800000 2400000 2000000 1000000
+					   750000 750000>;
+	qcom,thermal-fcc-pps = <6000000 5700000 5400000 5200000 4800000 4600000 4400000
+				4200000 3800000 3400000 3000000 2600000 2000000 1000000
+				700000 500000>;
+};
+
+&pm7250b_qg {
+	status = "ok";
+	io-channels = <&pm7250b_vadc ADC5_BAT_THERM_100K_PU>,
+		      <&pm7250b_vadc ADC5_BAT_ID_100K_PU>;
+	io-channel-names = "batt-therm",
+			   "batt-id";
+	qcom,battery-data = <&gauguin_batterydata>;
+	qcom,vbatt-cutoff-mv = <3400>;
+	qcom,vbatt-low-mv = <3300>;
+	qcom,vbatt-empty-mv = <3100>;
+	qcom,fvss-vbatt-mv = <3600>;
+	qcom,s3-entry-fifo-length = <2>;
+	qcom,s3-entry-ibat-ua = <25000>;
+	qcom,s3-exit-ibat-ua = <45000>;
+	qcom,qg-iterm-ma = <1200>;
+	qcom,fvss-enable;
+	qcom,hold-soc-while-full;
+	qcom,linearize-soc;
+	qcom,cl-feedback-on;
+	qcom,tcss-enable;
+	qcom,bass-enable;
+	qcom,qg-ext-sns;
+	qcom,batterysecret-support;
+	qcom,shutdown-delay-enable;
+	qcom,soc_decimal_rate = <
+		0  32
+		10 30
+		20 28
+		30 28
+		40 28
+		50 28
+		60 28
+		70 28
+		80 28
+		90 26
+		95 10
+		99 5>;
+	qcom,qg-fast-chg-config;
+};

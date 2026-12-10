@@ -128,3 +128,4 @@ obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
 
 # tundra (from seventeen-6.1)
 obj-$(CONFIG_QTI_BATTERY_CHARGER)	+= qti_battery_charger.o
+obj-$(CONFIG_QCOM_POWER_SUPPLY)	+= qcom/

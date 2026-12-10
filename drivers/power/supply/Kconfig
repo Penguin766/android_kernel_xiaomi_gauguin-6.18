@@ -1111,4 +1111,6 @@ config QTI_BATTERY_CHARGER
 	  To compile the driver as a module, choose M here: the module will be
 	  called qti_battery_charger.
 
+source "drivers/power/supply/qcom/Kconfig"
+
 endif # POWER_SUPPLY

@@ -116,6 +116,7 @@
  * @value:	0 (normal) or 1 (flip)
  * @default:	0 (normal)
  * - EXTCON_PROP_USB_SS (SuperSpeed)
+ * - EXTCON_PROP_USB_TYPEC_MED_HIGH_CURRENT
  * @type:       integer (intval)
  * @value:      0 (USB/USB2) or 1 (USB3)
  * @default:    0 (USB/USB2)
@@ -126,7 +127,8 @@
 #define EXTCON_PROP_USB_SS		2
 
 #define EXTCON_PROP_USB_MIN		0
-#define EXTCON_PROP_USB_MAX		2
+#define EXTCON_PROP_USB_TYPEC_MED_HIGH_CURRENT	3
+#define EXTCON_PROP_USB_MAX		3
 #define EXTCON_PROP_USB_CNT	(EXTCON_PROP_USB_MAX - EXTCON_PROP_USB_MIN + 1)
 
 /* Properties of EXTCON_TYPE_CHG. */
@@ -209,6 +211,11 @@ void devm_extcon_unregister_notifier(struct device *dev,
 				struct extcon_dev *edev, unsigned int id,
 				struct notifier_block *nb);
 
+int extcon_register_blocking_notifier(struct extcon_dev *edev,
+		unsigned int id, struct notifier_block *nb);
+int extcon_unregister_blocking_notifier(struct extcon_dev *edev,
+		unsigned int id, struct notifier_block *nb);
+int extcon_blocking_sync(struct extcon_dev *edev, unsigned int id, u8 val);
 int extcon_register_notifier_all(struct extcon_dev *edev,
 				struct notifier_block *nb);
 int extcon_unregister_notifier_all(struct extcon_dev *edev,
@@ -272,6 +279,24 @@ static inline int devm_extcon_register_notifier(struct device *dev,
 static inline  void devm_extcon_unregister_notifier(struct device *dev,
 				struct extcon_dev *edev, unsigned int id,
 				struct notifier_block *nb) { }
+
+static inline int extcon_register_blocking_notifier(struct extcon_dev *edev,
+		unsigned int id, struct notifier_block *nb)
+{
+	return 0;
+}
+
+static inline int extcon_unregister_blocking_notifier(struct extcon_dev *edev,
+		unsigned int id, struct notifier_block *nb)
+{
+	return 0;
+}
+
+static inline int extcon_blocking_sync(struct extcon_dev *edev,
+		unsigned int id, u8 val)
+{
+	return 0;
+}
 
 static inline int extcon_register_notifier_all(struct extcon_dev *edev,
 					       struct notifier_block *nb)

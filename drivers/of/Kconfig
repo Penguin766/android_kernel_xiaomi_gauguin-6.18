@@ -126,4 +126,9 @@ config OF_OVERLAY_KUNIT_TEST
 config OF_NUMA
 	bool
 
+config OF_BATTERYDATA
+	bool
+	help
+	  OpenFirmware BatteryData accessors
+
 endif # OF

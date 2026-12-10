@@ -817,6 +817,42 @@ static int do_pending_cancel(struct geni_i2c_dev *gi2c)
 	return timeout;
 }
 
+/*
+ * With the 5.4 binding the wrapper has no clocks of its own, so
+ * geni_se_resources_on() doesn't enable the AHB clocks of the SE.
+ */
+static int geni_i2c_se_resources_on(struct geni_i2c_dev *gi2c)
+{
+	int ret;
+
+	ret = clk_prepare_enable(gi2c->m_ahb_clk);
+	if (ret)
+		return ret;
+
+	ret = clk_prepare_enable(gi2c->s_ahb_clk);
+	if (ret)
+		goto err_m_ahb;
+
+	ret = geni_se_resources_on(&gi2c->i2c_rsc);
+	if (ret)
+		goto err_s_ahb;
+
+	return 0;
+
+err_s_ahb:
+	clk_disable_unprepare(gi2c->s_ahb_clk);
+err_m_ahb:
+	clk_disable_unprepare(gi2c->m_ahb_clk);
+	return ret;
+}
+
+static void geni_i2c_se_resources_off(struct geni_i2c_dev *gi2c)
+{
+	geni_se_resources_off(&gi2c->i2c_rsc);
+	clk_disable_unprepare(gi2c->s_ahb_clk);
+	clk_disable_unprepare(gi2c->m_ahb_clk);
+}
+
 static int geni_i2c_prepare(struct geni_i2c_dev *gi2c)
 {
 	if (gi2c->se_mode == UNINITIALIZED) {
@@ -826,7 +862,7 @@ static int geni_i2c_prepare(struct geni_i2c_dev *gi2c)
 		if (proto != GENI_SE_I2C) {
 			dev_err(gi2c->dev, "Invalid proto %d\n", proto);
 			if (!gi2c->is_le_vm) {
-				geni_se_resources_off(&gi2c->i2c_rsc);
+				geni_i2c_se_resources_off(gi2c);
 				geni_icc_disable(&gi2c->i2c_rsc);
 				if (gi2c->is_i2c_hub)
 					clk_disable_unprepare(gi2c->core_clk);
@@ -3370,7 +3406,7 @@ static int geni_i2c_runtime_suspend(struct device *dev)
 			geni_se_common_clks_off(gi2c->i2c_rsc.clk,
 						gi2c->m_ahb_clk, gi2c->s_ahb_clk);
 		} else if (!gi2c->is_le_vm) {
-			geni_se_resources_off(&gi2c->i2c_rsc);
+			geni_i2c_se_resources_off(gi2c);
 		}
 
 		goto skip_bw_vote;
@@ -3396,7 +3432,7 @@ static int geni_i2c_runtime_suspend(struct device *dev)
 			I2C_LOG_DBG(gi2c->ipcl, false, gi2c->dev,
 			"%s failing at geni_icc_disable ret=%d\n", __func__, ret);
 	} else if (!gi2c->is_le_vm) {
-		geni_se_resources_off(&gi2c->i2c_rsc);
+		geni_i2c_se_resources_off(gi2c);
 		ret = geni_icc_disable(&gi2c->i2c_rsc);
 		if (ret)
 			I2C_LOG_DBG(gi2c->ipcl, false, gi2c->dev,
@@ -3458,7 +3494,7 @@ skip_bw_vote:
 		}
 
 		/* Do not control clk/gpio/icb for LE-VM */
-		ret = geni_se_resources_on(&gi2c->i2c_rsc);
+		ret = geni_i2c_se_resources_on(gi2c);
 		if (ret)
 			return ret;
 

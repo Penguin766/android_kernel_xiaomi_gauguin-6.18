@@ -83,11 +83,7 @@
 };
 
 &usb0 {
-	/*
-	 * The PM7250B charger and PD PHY extcons have no driver yet;
-	 * without extcon, dwc3-msm starts in peripheral mode.
-	 */
-	/delete-property/ extcon;
+	extcon = <&pm7250b_charger>;
 
 	dwc3@a600000 {
 		usb-phy = <&qusb_phy0>, <&usb_nop_phy>;

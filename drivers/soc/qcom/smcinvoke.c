@@ -22,18 +22,19 @@
 #include <linux/delay.h>
 #include <linux/kref.h>
 #include <linux/signal.h>
-#include <linux/msm_ion.h>
+#include <linux/mem-buf.h>
+#include <linux/of.h>
 #include <linux/of_platform.h>
 
-#include <linux/qcom_scm.h>
+#include <linux/firmware/qcom/qcom_scm.h>
 #include <asm/cacheflush.h>
-#include <soc/qcom/qseecomi.h>
+#include "../../misc/qseecom/misc/qseecomi.h"
 #include <linux/qtee_shmbridge.h>
 
 #include <linux/ipc_logging.h>
 
 #include "smcinvoke_object.h"
-#include "../../misc/qseecom_kernel.h"
+#include <linux/qseecom_kernel.h>
 
 #define SMCINVOKE_DEV                   "smcinvoke"
 #define SMCINVOKE_TZ_ROOT_OBJ           1
@@ -407,7 +408,7 @@ static void del_mem_map_obj_locked(struct kref *kref)
 	mem_obj->p_addr_len = 0;
 	mem_obj->p_addr = 0;
 	if (mem_obj->sgt)
-		dma_buf_unmap_attachment(mem_obj->buf_attach,
+		dma_buf_unmap_attachment_unlocked(mem_obj->buf_attach,
 					mem_obj->sgt, DMA_BIDIRECTIONAL);
 	if (mem_obj->buf_attach)
 		dma_buf_detach(mem_obj->dma_buf, mem_obj->buf_attach);
@@ -815,12 +816,11 @@ out:
 
 static int smcinvoke_create_bridge(struct smcinvoke_mem_obj *mem_obj)
 {
-	int ret = 0, i;
+	int ret = 0;
 	int tz_perm = PERM_READ|PERM_WRITE;
-	uint32_t *vmid_list;
-	uint32_t *perms_list;
-	uint32_t nelems = 0;
-	unsigned long dma_buf_flags = 0;
+	u32 *vmid_list;
+	u32 *perms_list;
+	u32 nelems = 0;
 	struct dma_buf *dmabuf = mem_obj->dma_buf;
 	phys_addr_t phys = mem_obj->p_addr;
 	size_t size = mem_obj->p_addr_len;
@@ -828,40 +828,12 @@ static int smcinvoke_create_bridge(struct smcinvoke_mem_obj *mem_obj)
 	if (!qtee_shmbridge_is_enabled())
 		return 0;
 
-	ret = dma_buf_get_flags(dmabuf, &dma_buf_flags);
+	ret = mem_buf_dma_buf_copy_vmperm(dmabuf, (int **)&vmid_list,
+					  (int **)&perms_list, (int *)&nelems);
 	if (ret) {
-		pr_err("failed to get dmabuf flag for mem_region_id %d\n",
+		pr_err("failed to get vmperm for mem_region_id %d\n",
 				mem_obj->mem_region_id);
 		return ret;
-	}
-
-	if (dma_buf_flags & ION_FLAG_SECURE)
-		nelems = ion_get_flags_num_vm_elems(dma_buf_flags);
-	else
-		nelems = 1;
-
-	vmid_list = kcalloc(nelems, sizeof(*vmid_list), GFP_KERNEL);
-	if (!vmid_list) {
-		ret = -ENOMEM;
-		goto exit;
-	}
-
-	perms_list = kcalloc(nelems, sizeof(*perms_list), GFP_KERNEL);
-	if (!perms_list) {
-		ret = -ENOMEM;
-		goto exit_free_vmid_list;
-	}
-
-	if (dma_buf_flags & ION_FLAG_SECURE) {
-		ret = ion_populate_vm_list(dma_buf_flags, vmid_list, nelems);
-		if (ret)
-			goto exit_free_vmid_list;
-
-		for (i = 0; i < nelems; i++)
-			perms_list[i] = msm_secure_get_vmid_perms(vmid_list[i]);
-	} else {
-		vmid_list[0] = VMID_HLOS;
-		perms_list[0] = PERM_READ | PERM_WRITE;
 	}
 
 	ret = qtee_shmbridge_register(phys, size, vmid_list, perms_list, nelems,
@@ -870,7 +842,7 @@ static int smcinvoke_create_bridge(struct smcinvoke_mem_obj *mem_obj)
 	if (ret && ret != -EEXIST) {
 		pr_err("creation of shm bridge for mem_region_id %d failed ret %d\n",
 		       mem_obj->mem_region_id, ret);
-		goto exit_free_perms_list;
+		goto exit;
 	}
 
 	if (ret == -EEXIST) {
@@ -881,11 +853,9 @@ static int smcinvoke_create_bridge(struct smcinvoke_mem_obj *mem_obj)
 	pr_debug("created shm bridge handle %lld for mem_region_id %d\n",
 			mem_obj->shmbridge_handle, mem_obj->mem_region_id);
 
-exit_free_perms_list:
-	kfree(perms_list);
-exit_free_vmid_list:
-	kfree(vmid_list);
 exit:
+	kfree(perms_list);
+	kfree(vmid_list);
 	return ret;
 }
 
@@ -946,9 +916,9 @@ static int32_t smcinvoke_map_mem_region(void *buf, size_t buf_len)
 		}
 		mem_obj->buf_attach = buf_attach;
 
-		sgt = dma_buf_map_attachment(buf_attach, DMA_BIDIRECTIONAL);
+		sgt = dma_buf_map_attachment_unlocked(buf_attach, DMA_BIDIRECTIONAL);
 		if (IS_ERR(sgt)) {
-			pr_err("mapping dma buffers failed, ret: %d\n",
+			pr_err("mapping dma buffers failed, ret: %ld\n",
 					PTR_ERR(sgt));
 			ret = OBJECT_ERROR_KMEM;
 			goto out;
@@ -1072,7 +1042,7 @@ static void process_tzcb_req(void *buf, size_t buf_len, struct file **arr_filp)
 	struct smcinvoke_server_info *srvr_info = NULL;
 
 	if (buf_len < sizeof(struct smcinvoke_tzcb_req)) {
-		pr_err("smaller buffer length : %u\n", buf_len);
+		pr_err("smaller buffer length : %zu\n", buf_len);
 		return;
 	}
 
@@ -2176,7 +2146,7 @@ static int smcinvoke_probe(struct platform_device *pdev)
 		pr_err("chrdev_region failed %d for %s\n", rc, SMCINVOKE_DEV);
 		return rc;
 	}
-	driver_class = class_create(THIS_MODULE, SMCINVOKE_DEV);
+	driver_class = class_create(SMCINVOKE_DEV);
 	if (IS_ERR(driver_class)) {
 		rc = -ENOMEM;
 		pr_err("class_create failed %d\n", rc);
@@ -2220,7 +2190,7 @@ exit_unreg_chrdev_region:
 	return rc;
 }
 
-static int smcinvoke_remove(struct platform_device *pdev)
+static void smcinvoke_remove(struct platform_device *pdev)
 {
 	int count = 1;
 
@@ -2228,7 +2198,6 @@ static int smcinvoke_remove(struct platform_device *pdev)
 	device_destroy(driver_class, smcinvoke_device_no);
 	class_destroy(driver_class);
 	unregister_chrdev_region(smcinvoke_device_no, count);
-	return 0;
 }
 
 static int __maybe_unused smcinvoke_suspend(struct platform_device *pdev,

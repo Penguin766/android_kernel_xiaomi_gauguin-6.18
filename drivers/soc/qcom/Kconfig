@@ -520,4 +520,10 @@ config QCOM_PANEL_EVENT_NOTIFIER
 	  can use these notifications for power saving or align its operations
 	  with display panel power state.
 
-
+config QCOM_SMCINVOKE
+	tristate "Secure QSEE Support"
+	help
+	  Enable SMCInvoke driver which supports capability based secure
+	  communication between QTI Secure Execution Environment (QSEE)
+	  and high level operating system. It exposes APIs for both
+	  userspace and kernel clients.

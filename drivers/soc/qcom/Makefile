@@ -64,3 +64,4 @@ wcd_usbss_i2c-y += wcd-usbss-utils.o
 wcd_usbss_i2c-y += wcd939x-i2c.o
 obj-$(CONFIG_QCOM_PANEL_EVENT_NOTIFIER) += panel_event_notifier.o
 health_monitor-y := system_health_monitor_v01.o system_health_monitor.o
+obj-$(CONFIG_QCOM_SMCINVOKE) += smcinvoke.o

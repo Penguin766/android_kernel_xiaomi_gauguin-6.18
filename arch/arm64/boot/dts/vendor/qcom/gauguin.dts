@@ -78,6 +78,10 @@
 			 0x22 0x210>; /* PWR_CTRL1 */
 };
 
+&qcom_smcinvoke {
+	qcom,support-legacy_smc;
+};
+
 &qupv3_se8_i2c {
 	status = "ok";
 	qcom,high-perf;

@@ -80,6 +80,7 @@
 
 &qupv3_se8_i2c {
 	status = "ok";
+	qcom,high-perf;
 	#address-cells = <1>;
 	#size-cells = <0>;
 

@@ -3741,9 +3741,12 @@ int a6xx_gmu_device_probe(struct platform_device *pdev,
 	return 0;
 }
 
+#define A6XX_GMU_RESET_RETRIES	3
+
 int a6xx_gmu_reset(struct adreno_device *adreno_dev)
 {
 	struct a6xx_gmu_device *gmu = to_a6xx_gmu(adreno_dev);
+	int ret, i;
 
 	a6xx_disable_gpu_irq(adreno_dev);
 
@@ -3761,7 +3764,19 @@ int a6xx_gmu_reset(struct adreno_device *adreno_dev)
 	clear_bit(GMU_PRIV_GPU_STARTED, &gmu->flags);
 
 	/* Attempt to reboot the gmu and gpu */
-	return a6xx_boot(adreno_dev);
+	ret = a6xx_boot(adreno_dev);
+
+	/* A failed boot powers the GMU off again, so it can be retried */
+	for (i = 0; ret && i < A6XX_GMU_RESET_RETRIES; i++) {
+		msleep(100);
+		ret = a6xx_boot(adreno_dev);
+	}
+
+	if (i)
+		dev_warn(&gmu->pdev->dev, "GMU reset took %d retries, ret %d\n",
+			i, ret);
+
+	return ret;
 }
 
 int a6xx_gmu_hfi_probe(struct adreno_device *adreno_dev)

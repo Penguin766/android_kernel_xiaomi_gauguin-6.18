@@ -2796,6 +2796,12 @@ static int qseecom_load_app(struct qseecom_dev_handle *data, void __user *argp)
 		return -EFAULT;
 	}
 
+	/* Temporary: the featenabler TA's PFM licensing faults the GPU */
+	if (!strncmp(load_img_req.img_name, "featenabler", MAX_APP_NAME_SIZE)) {
+		pr_info_once("refusing to load featenabler\n");
+		return -EINVAL;
+	}
+
 	/* Check and load cmnlib */
 	if (qseecom.qsee_version > QSEEE_VERSION_00) {
 		if (!(qseecom.commonlib_loaded ||

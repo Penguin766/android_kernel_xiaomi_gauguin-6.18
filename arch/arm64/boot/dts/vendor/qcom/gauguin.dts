@@ -6,6 +6,8 @@
 #include "gauguin-display.dtsi"
 #include "gauguin-charger.dtsi"
 #include "gauguin-touch.dtsi"
+#include "gauguin-audio-pinctrl.dtsi"
+#include "gauguin-audio-overlay.dtsi"
 
 / {
 	model = "Xiaomi Mi 10T Lite 5G";

@@ -403,3 +403,22 @@
 		};
 	};
 };
+
+/* Modem rail, the MPSS proxy vote, as in msm-4.19 lagoon-regulators.dtsi */
+&apps_rsc {
+	rpmh-regulator-msslvl {
+		compatible = "qcom,rpmh-arc-regulator";
+		qcom,resource-name = "mss.lvl";
+		VDD_MSS_LEVEL:
+		S6E_LEVEL:
+		pm6150a_s6_level: regulator-pm6150a-s6-level {
+			regulator-name = "pm6150a_s6_level";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt =
+				<RPMH_REGULATOR_LEVEL_RETENTION>;
+			regulator-max-microvolt = <RPMH_REGULATOR_LEVEL_MAX>;
+			qcom,init-voltage-level =
+				<RPMH_REGULATOR_LEVEL_RETENTION>;
+		};
+	};
+};

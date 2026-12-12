@@ -16,6 +16,13 @@ config QTI_AUDIO_LAHAINA
 
 if QTI_AUDIO_LAHAINA
 
+config QTI_AUDIO_LAGOON
+	bool "Use the lagoon feature set"
+	help
+	  Build the lagoon (SM6350/SM7225) feature set from
+	  config/lagoonauto.conf instead of the lahaina one: the kona/lito
+	  machine driver, bolero macros, WCD937x/WCD938x and LPI pinctrl.
+
 config SND_PRI_MI2S_AW882XX
 	bool "For aw882xx smartpa pri mi2s config"
 	default n

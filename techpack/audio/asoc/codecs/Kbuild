@@ -277,15 +277,21 @@ endif
 
 ifeq ($(KERNEL_BUILD), 1)
 	obj-y	+= wcd938x/
+ifdef CONFIG_SND_SOC_WCD937X
+	obj-y	+= wcd937x/
+endif
 	obj-y	+= bolero/
 	obj-y	+= wsa883x/
 	obj-y	+= rouleur/
 endif
 
+# tundra's Awinic amplifiers; lagoon (gauguin) uses Cirrus CS35L41
+ifneq ($(CONFIG_QTI_AUDIO_LAGOON), y)
 ifeq ($(CONFIG_AW882XX_DRIVER_V1), y)
 	obj-y   += aw88261/
 else
 	obj-y   += aw882xx/
+endif
 endif
 
 ifeq ($(CONFIG_AW882XX_DUAL_SMARTPA), y)

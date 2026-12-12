@@ -2,7 +2,11 @@
 ifeq ($(CONFIG_QTI_AUDIO_LAHAINA), y)
 # built into the kernel from techpack/audio
 LEGACY_PATH=$(srctree)/techpack/audio
+ifeq ($(CONFIG_QTI_AUDIO_LAGOON), y)
+CONFIG_ARCH_LAGOON := y
+else
 CONFIG_ARCH_LAHAINA := y
+endif
 else ifeq ($(QTI_TECHPACK_KERNEL_6_1), true)
 LEGACY_PATH=$(PWD)/../../../../vendor/qcom/opensource/audio-kernel
 else
@@ -37,6 +41,9 @@ include $(LEGACY_PATH)/config/konaauto.conf
 endif
 ifeq ($(CONFIG_ARCH_LAHAINA), y)
 include $(LEGACY_PATH)/config/lahainaauto.conf
+endif
+ifeq ($(CONFIG_ARCH_LAGOON), y)
+include $(LEGACY_PATH)/config/lagoonauto.conf
 endif
 ifeq ($(CONFIG_ARCH_HOLI), y)
 include $(LEGACY_PATH)/config/holiauto.conf
@@ -90,6 +97,10 @@ endif
 ifeq ($(CONFIG_ARCH_LAHAINA), y)
 LINUXINCLUDE    += \
                 -include $(LEGACY_PATH)/config/lahainaautoconf.h
+endif
+ifeq ($(CONFIG_ARCH_LAGOON), y)
+LINUXINCLUDE    += \
+                -include $(LEGACY_PATH)/config/lagoonautoconf.h
 endif
 ifeq ($(CONFIG_ARCH_HOLI), y)
 LINUXINCLUDE    += \

@@ -220,17 +220,22 @@ static void __cld80211_exit(void)
  *
  * Return: true if valid device tree node found, false if not found
  */
+static const struct of_device_id cld80211_wlan_nodes[] = {
+	{ .compatible = "qcom,cnss-qca6490" },
+	{ .compatible = "qcom,icnss" },
+	{ }
+};
+
 static bool cld80211_is_valid_dt_node_found(void)
 {
-	struct device_node *dn = NULL;
+	struct device_node *dn;
 
-	for_each_compatible_node(dn, NULL, "qcom,cnss-qca6490") {
-		if (of_device_is_available(dn))
-			break;
+	for_each_matching_node(dn, cld80211_wlan_nodes) {
+		if (of_device_is_available(dn)) {
+			of_node_put(dn);
+			return true;
+		}
 	}
-
-	if (dn)
-		return true;
 
 	return false;
 }

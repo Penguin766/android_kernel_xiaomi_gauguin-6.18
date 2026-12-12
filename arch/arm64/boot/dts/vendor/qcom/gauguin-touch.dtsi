@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* NT36672C touch on QUP SE0 SPI, from the msm-4.19 gauguin-sm6350.dtsi */
+
+&qupv3_se0_spi_active {
+	mux {
+		pins = "gpio0", "gpio1", "gpio2";
+		function = "qup00";
+	};
+
+	config {
+		pins = "gpio0", "gpio1", "gpio2";
+		drive-strength = <6>;
+		bias-pull-down;
+	};
+};
+
+&qupv3_se0_spi_sleep {
+	mux {
+		pins = "gpio0", "gpio1", "gpio2";
+		function = "gpio";
+	};
+
+	config {
+		pins = "gpio0", "gpio1", "gpio2";
+		drive-strength = <6>;
+		bias-pull-down;
+	};
+};
+
+&qupv3_se0_spi {
+	pinctrl-0 = <&qupv3_se0_spi_active>;
+	pinctrl-1 = <&qupv3_se0_spi_sleep>;
+};
+
+/*IC int pin, rst pin init*/
+&tlmm {
+	ts_mux {
+		ts_int_active: ts_int_active {
+			mux {
+				pins = "gpio22";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio22";
+				drive-strength = <16>;
+				bias-pull-down;
+			};
+		};
+
+		ts_reset_active: ts_reset_active {
+			mux {
+				pins = "gpio21";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio21";
+				drive-strength = <16>;
+				bias-pull-up;
+			};
+		};
+
+		ts_cs_active: ts_cs_active {
+			mux {
+				pins = "gpio3";
+				function = "qup00";
+			};
+
+			config {
+				pins = "gpio3";
+				drive-strength = <6>;
+				bias-disable;
+			};
+		};
+
+		ts_cs_suspend: ts_cs_suspend {
+			mux {
+				pins = "gpio3";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio3";
+				drive-strength = <6>;
+				bias-pull-down;
+				output-low;
+			};
+		};
+	};
+};
+
+&ts_int_suspend {
+	mux {
+		pins = "gpio22";
+		function = "gpio";
+	};
+
+	config {
+		pins = "gpio22";
+		drive-strength = <16>;
+		bias-disable;
+		input-enable;
+	};
+};
+
+&ts_reset_suspend {
+	mux {
+		pins = "gpio21";
+		function = "gpio";
+	};
+
+	config {
+		pins = "gpio21";
+		drive-strength = <16>;
+		bias-disable;
+	};
+};
+
+/* Novatek device tree node */
+&qupv3_se0_spi {
+	status = "ok";
+	novatek@0 {
+		compatible = "novatek,NVT-ts-spi";
+		status = "ok";
+		reg = <0>;
+		spi-max-frequency = <10000000>;  /*4800000,9600000,15000000,19200000 10M*/
+		novatek,reset-gpio = <&tlmm 21 0x00>;
+		novatek,irq-gpio = <&tlmm 22 0x2001>;
+		panel = <&dsi_j17_36_02_0a_video
+			 &dsi_j17_42_02_0b_video>;
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
+		pinctrl-0 = <&ts_int_active &ts_reset_active &ts_cs_active>;
+		pinctrl-1 = <&ts_int_suspend &ts_reset_suspend &ts_cs_suspend>;
+		/* 672 */
+		/*novatek,swrst-n8-addr = <0x01F01A>;*/
+		/* 672A */
+		novatek,swrst-n8-addr = <0x03F0FE>;
+		novatek,spi-rd-fast-addr = <0x03F310>;
+		novatek,config-array-size = <2>;
+		novatek,cfg_0 {
+			novatek,tp-vendor = <0x46>;
+			novatek,display-maker = <0x36>;
+			novatek,fw-name = "novatek_nt36672c_j17_fw01.bin";
+			novatek,mp-name = "novatek_nt36672c_j17_mp01.bin";
+			novatek,clicknum-file-name = "nvt+tianma";
+		};
+		novatek,cfg_1 {
+			novatek,tp-vendor = <0x53>;
+			novatek,display-maker = <0x42>;
+			novatek,fw-name = "novatek_nt36672c_j17_fw02.bin";
+			novatek,mp-name = "novatek_nt36672c_j17_mp02.bin";
+			novatek,clicknum-file-name = "nvt+csot";
+		};
+	};
+};

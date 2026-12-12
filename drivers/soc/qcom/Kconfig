@@ -503,6 +503,14 @@ config QCOM_FSA4480_I2C
 source "drivers/soc/qcom/mem_buf/Kconfig"
 source "drivers/soc/qcom/memshare/Kconfig"
 
+config QCOM_RUN_QUEUE_STATS
+	bool "QTI deferred timer notification for msm_irqbalance"
+	depends on SMP
+	help
+	  Create /sys/devices/system/cpu/cpu0/rq-stats/def_timer_ms, which
+	  is notified every def_timer_ms milliseconds. The vendor
+	  msm_irqbalance daemon polls it to pace its balancing loop.
+
 config MSM_PERFORMANCE
         tristate "msm performance driver to support userspace fmin/fmax request"
         help

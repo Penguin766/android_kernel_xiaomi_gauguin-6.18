@@ -37,32 +37,9 @@ config CNSS_QCA6750
 	  These changes are needed to support the new hardware architecture
 	  for CNSS QCA6750 chipset.
 
-config CNSS_OUT_OF_TREE
-	bool "Enable Out of Tree Usage"
-	depends on ICNSS2
-	help
-	  If enabled, ICNSS platform driver modules would be able to access
-	  functions from the other modules in the platform driver.
-
-config WCNSS_MEM_PRE_ALLOC
-	tristate "WCNSS pre-alloc memory support"
-	help
-	  Pre-allocate memory for the WLAN driver module.
-	  This feature enable cld wlan driver to use pre allocated memory
-	  for it's internal usage and release it to back to pre allocated pool.
-	  This memory is allocated at the cold boot time.
-
 config SLATE_MODULE_ENABLED
 	bool "Enable Slate usage"
 	depends on ICNSS2
 	help
 	  Enable slate compilation.
 	  This config enables slate code for compilation.
-
-config CNSS2_SSR_DRIVER_DUMP
-	bool "Enable WLAN HOST SSR dump collection"
-	depends on ICNSS2
-	help
-	  If enabled, ICNSS platform driver modules would collect host ssr dump
-	  from the WLAN HOST driver and sends to dump collection framework for
-	  creating host dump elf file.

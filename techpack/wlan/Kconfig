@@ -10,6 +10,7 @@ config QTI_WLAN_LAHAINA
 if QTI_WLAN_LAHAINA
 
 source "techpack/wlan/platform/cnss2/Kconfig"
+source "techpack/wlan/platform/icnss2/Kconfig"
 source "techpack/wlan/platform/cnss_genl/Kconfig"
 source "techpack/wlan/platform/cnss_prealloc/Kconfig"
 source "techpack/wlan/platform/cnss_utils/Kconfig"

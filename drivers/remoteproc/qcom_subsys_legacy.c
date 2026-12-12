@@ -25,10 +25,10 @@
 
 /*
  * qcom,firmware-name of the PIL nodes listed under msm_subsys: the modem,
- * which userspace boots through here, and the ADSP, which init only sets
- * the restart level of
+ * which userspace boots through here, and the ADSP and CDSP, which init
+ * only sets the restart level of
  */
-static const char * const subsys_names[] = { "modem", "adsp" };
+static const char * const subsys_names[] = { "modem", "adsp", "cdsp" };
 
 /* how long to wait for the PAS driver to probe the rprocs */
 #define SUBSYS_RETRY_MS		500

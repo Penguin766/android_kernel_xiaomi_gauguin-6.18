@@ -17,6 +17,14 @@
 	qcom,msm-id = <0x301b2 0x10000>, <0x301cb 0x10000>;
 	qcom,board-id = <0x23 0>;
 	qcom,pmic-id = <0x36 0 0 0>;
+
+	aliases {
+		hsuart0 = &qupv3_se1_4uart; /* Bluetooth, /dev/ttyHS0 */
+	};
+};
+
+&qupv3_se1_4uart {
+	status = "ok";
 };
 
 &restart_pshold {

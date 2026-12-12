@@ -8285,11 +8285,17 @@ static int ipa3_post_init(const struct ipa3_plat_drv_res *resource_p,
 			IPADBG(":FnR stats init ok\n");
 	}
 
-	result = ipa_drop_stats_init();
-	if (result)
-		IPAERR("fail to init stats %d\n", result);
-	else
-		IPADBG(":stats init ok\n");
+	/*
+	 * On IPA v4.7 the modem owns the drop counters (hw_drop_stats_* in
+	 * INIT_MODEM_DRIVER); msm-4.19 never enabled AP drop stats there.
+	 */
+	if (ipa3_ctx->ipa_hw_type != IPA_HW_v4_7) {
+		result = ipa_drop_stats_init();
+		if (result)
+			IPAERR("fail to init stats %d\n", result);
+		else
+			IPADBG(":stats init ok\n");
+	}
 
 	/* 1st ipa3_panic_notifier*/
 	ipa3_register_panic_hdlr();

@@ -460,4 +460,5 @@
 			qcom,init-voltage = <3000000>;
 			qcom,init-mode = <RPMH_REGULATOR_MODE_LPM>;
 		};
-	};};
+	};
+};

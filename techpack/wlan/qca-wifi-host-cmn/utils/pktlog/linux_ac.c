@@ -204,9 +204,17 @@ static void pktlog_cleanup(struct ath_pktlog_info *pl_info)
 }
 
 /* sysctl procfs handler to enable pktlog */
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0))
+/* proc handlers get a const table; point a local copy at the value */
+static int ath_sysctl_pktlog_enable(const struct ctl_table *table, int write,
+		void *buffer, size_t *lenp, loff_t *ppos)
+{
+	struct ctl_table tmp = *table, *ctl = &tmp;
+#else
 static int
 qdf_sysctl_decl(ath_sysctl_pktlog_enable, ctl, write, filp, buffer, lenp, ppos)
 {
+#endif
 	int ret, enable;
 	ol_ath_generic_softc_handle scn;
 	struct pktlog_dev_t *pl_dev;
@@ -267,9 +275,17 @@ static int get_pktlog_bufsize(struct pktlog_dev_t *pl_dev)
 }
 
 /* sysctl procfs handler to set/get pktlog size */
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 11, 0))
+/* proc handlers get a const table; point a local copy at the value */
+static int ath_sysctl_pktlog_size(const struct ctl_table *table, int write,
+		void *buffer, size_t *lenp, loff_t *ppos)
+{
+	struct ctl_table tmp = *table, *ctl = &tmp;
+#else
 static int
 qdf_sysctl_decl(ath_sysctl_pktlog_size, ctl, write, filp, buffer, lenp, ppos)
 {
+#endif
 	int ret, size;
 	ol_ath_generic_softc_handle scn;
 	struct pktlog_dev_t *pl_dev;

@@ -994,6 +994,16 @@ fail:
 #endif /* #if NVT_TOUCH_ESD_DISP_RECOVERY */
 			break;
 		}
+
+#if NVT_TOUCH_SUPPORT_HW_RST
+		/* A wedged MCU ignores the SPI bootloader reset; pulse TP_RESX */
+		NVT_LOG("hw reset before retry %d\n", retry);
+		gpio_set_value(ts->reset_gpio, 0);
+		mdelay(1);
+		nvt_eng_reset();
+		gpio_set_value(ts->reset_gpio, 1);
+		mdelay(10);
+#endif
 	}
 
 	end = ktime_get();

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * Copyright (c) 2020, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2020-2021, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2022 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
 #ifndef _CAM_VFE170_150_H_
@@ -23,6 +24,14 @@ static struct cam_irq_register_set vfe170_150_top_irq_reg_set[2] = {
 		.clear_reg_offset  = 0x00000068,
 		.status_reg_offset = 0x00000070,
 	},
+};
+
+static struct cam_vfe_rdi_overflow_status vfe170_150_rdi_irq_status = {
+	.rdi0_overflow_mask = 0x8,
+	.rdi1_overflow_mask = 0x10,
+	.rdi2_overflow_mask = 0x18,
+	.rdi3_overflow_mask = 0x20,
+	.rdi_overflow_mask  = 0x3c,
 };
 
 static struct cam_irq_controller_reg_info vfe170_150_top_irq_reg_info = {
@@ -75,6 +84,8 @@ static struct cam_vfe_camif_reg_data vfe_170_150_camif_reg_data = {
 	.eof_irq_mask                    = 0x00000002,
 	.error_irq_mask0                 = 0x0003FC00,
 	.error_irq_mask1                 = 0x0FFF7E80,
+	.subscribe_irq_mask0             = 0x00000017,
+	.subscribe_irq_mask1             = 0x0,
 	.enable_diagnostic_hw            = 0x1,
 	.dual_vfe_sync_mask              = 0x3,
 };
@@ -128,6 +139,13 @@ static struct cam_vfe_rdi_ver2_reg vfe170_150_rdi_reg = {
 	.reg_update_cmd           = 0x000004AC,
 };
 
+static struct cam_vfe_rdi_common_reg_data vfe170_150_rdi_reg_data = {
+	.subscribe_irq_mask0      = 0x780001E0,
+	.subscribe_irq_mask1      = 0x0,
+	.error_irq_mask0          = 0x0,
+	.error_irq_mask1          = 0x3C,
+};
+
 static struct cam_vfe_rdi_reg_data  vfe_170_150_rdi_0_data = {
 	.reg_update_cmd_data      = 0x2,
 	.sof_irq_mask             = 0x8000000,
@@ -146,6 +164,32 @@ static struct cam_vfe_rdi_reg_data  vfe_170_150_rdi_2_data = {
 	.reg_update_irq_mask      = 0x80,
 };
 
+static struct cam_vfe_top_dump_data vfe170_150_dump_data = {
+	.num_reg_dump_entries  =  2,
+	.num_lut_dump_entries  =  1,
+	.dmi_cfg               =  0xc24,
+	.dmi_addr              =  0xc28,
+	.dmi_data_path_hi      =  0xc2C,
+	.dmi_data_path_lo      =  0xc30,
+	.reg_entry = {
+		{
+			.reg_dump_start = 0x0,
+			.reg_dump_end   = 0xF94,
+		},
+		{
+			.reg_dump_start = 0x2000,
+			.reg_dump_end   = 0x3578,
+		},
+	},
+	.lut_entry = {
+		{
+			.lut_word_size = 64,
+			.lut_bank_sel  = 0x40,
+			.lut_addr_size = 180,
+		},
+	},
+};
+
 static struct cam_vfe_top_ver2_hw_info vfe170_150_top_hw_info = {
 	.common_reg = &vfe170_150_top_common_reg,
 	.camif_hw_info = {
@@ -161,6 +205,8 @@ static struct cam_vfe_top_ver2_hw_info vfe170_150_top_hw_info = {
 	.rdi_hw_info = {
 		.common_reg = &vfe170_150_top_common_reg,
 		.rdi_reg    = &vfe170_150_rdi_reg,
+		.common_reg_data = &vfe170_150_rdi_reg_data,
+		.rdi_irq_status  = &vfe170_150_rdi_irq_status,
 		.reg_data = {
 			&vfe_170_150_rdi_0_data,
 			&vfe_170_150_rdi_1_data,
@@ -175,6 +221,7 @@ static struct cam_vfe_top_ver2_hw_info vfe170_150_top_hw_info = {
 		CAM_VFE_RDI_VER_1_0,
 		CAM_VFE_RDI_VER_1_0,
 	},
+	.dump_data = &vfe170_150_dump_data,
 };
 
 static struct cam_irq_register_set vfe170_150_bus_irq_reg[3] = {

@@ -117,17 +117,70 @@ int msm_v4l2_reqbufs(struct file *file, void *fh,
 	return msm_vidc_reqbufs((void *)vidc_inst, b);
 }
 
+#ifdef CONFIG_QTI_VIDEO_LEGACY_BUF_FLAGS
+static const struct {
+	u32 legacy;
+	u32 flag;
+} legacy_buf_flags[] = {
+	{ 0x00020000, V4L2_BUF_FLAG_CODECCONFIG },
+	{ 0x00000080, V4L2_BUF_FLAG_END_OF_SUBFRAME },
+	{ 0x00400000, V4L2_BUF_FLAG_DATA_CORRUPT },
+	{ 0x02000000, V4L2_BUF_FLAG_EOS },
+	{ 0x04000000, V4L2_BUF_FLAG_READONLY },
+	{ 0x20000000, V4L2_BUF_FLAG_PERF_MODE },
+	{ 0x40000000, V4L2_BUF_FLAG_CVPMETADATA_SKIP },
+	{ 0x01000000, V4L2_BUF_INPUT_UNSUPPORTED },
+};
+
+static u32 msm_v4l2_buf_flags(u32 flags, bool to_legacy)
+{
+	u32 out = flags;
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(legacy_buf_flags); i++)
+		out &= ~(legacy_buf_flags[i].legacy | legacy_buf_flags[i].flag);
+
+	for (i = 0; i < ARRAY_SIZE(legacy_buf_flags); i++) {
+		u32 from = to_legacy ? legacy_buf_flags[i].flag :
+				legacy_buf_flags[i].legacy;
+		u32 to = to_legacy ? legacy_buf_flags[i].legacy :
+				legacy_buf_flags[i].flag;
+
+		if (flags & from)
+			out |= to;
+	}
+
+	return out;
+}
+#else
+static inline u32 msm_v4l2_buf_flags(u32 flags, bool to_legacy)
+{
+	return flags;
+}
+#endif
+
 int msm_v4l2_qbuf(struct file *file, void *fh,
 				struct v4l2_buffer *b)
 {
 	struct video_device *vdev = video_devdata(file);
-	return msm_vidc_qbuf(get_vidc_inst(file, fh), vdev->v4l2_dev->mdev, b);
+	int rc;
+
+	b->flags = msm_v4l2_buf_flags(b->flags, false);
+	rc = msm_vidc_qbuf(get_vidc_inst(file, fh), vdev->v4l2_dev->mdev, b);
+	b->flags = msm_v4l2_buf_flags(b->flags, true);
+
+	return rc;
 }
 
 int msm_v4l2_dqbuf(struct file *file, void *fh,
 				struct v4l2_buffer *b)
 {
-	return msm_vidc_dqbuf(get_vidc_inst(file, fh), b);
+	int rc;
+
+	rc = msm_vidc_dqbuf(get_vidc_inst(file, fh), b);
+	b->flags = msm_v4l2_buf_flags(b->flags, true);
+
+	return rc;
 }
 
 int msm_v4l2_streamon(struct file *file, void *fh,

@@ -8446,7 +8446,8 @@ int cam_ife_hw_mgr_init(struct cam_hw_mgr_intf *hw_mgr_intf, int *iommu_hdl)
 		g_ife_hw_mgr.mgr_common.img_iommu_hdl,
 		g_ife_hw_mgr.mgr_common.img_iommu_hdl_secure);
 
-	if (!cam_cdm_get_iommu_handle("ife3", &cdm_handles)) {
+	if (!cam_cdm_get_iommu_handle("ife3", &cdm_handles) ||
+		!cam_cdm_get_iommu_handle("ife", &cdm_handles)) {
 		CAM_DBG(CAM_ISP,
 			"Successfully acquired CDM iommu handles 0x%x, 0x%x",
 			cdm_handles.non_secure, cdm_handles.secure);

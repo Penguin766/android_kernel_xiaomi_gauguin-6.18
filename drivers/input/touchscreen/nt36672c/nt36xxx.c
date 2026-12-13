@@ -2185,14 +2185,16 @@ static int32_t nvt_ts_suspend(struct device *dev)
 
 	NVT_LOG("start\n");
 
-	if (!ts->db_wakeup)
+	/* db_wakeup can change while suspended; resume undoes this state */
+	ts->suspend_db_wakeup = ts->db_wakeup;
+	if (!ts->suspend_db_wakeup)
 		nvt_irq_enable(false);	/*must before hold lock*/
 
 	mutex_lock(&ts->lock);
 	bTouchIsAwake = 0;
 
 	mdelay(10);
-	if (ts->db_wakeup) {
+	if (ts->suspend_db_wakeup) {
 		/* ---write command to enter "wakeup gesture mode"--- */
 		buf[0] = EVENT_MAP_HOST_CMD;
 		buf[1] = 0x13;
@@ -2258,7 +2260,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 	int ret;
 	if (ts->dev_pm_suspend)
 		pm_stay_awake(dev);
-	if (!ts->db_wakeup) {
+	if (!ts->suspend_db_wakeup) {
 		if (ts->ts_pinctrl) {
 			ret = pinctrl_select_state(ts->ts_pinctrl, ts->pinctrl_state_active);
 
@@ -2306,7 +2308,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 		NVT_ERR("download firmware failed\n");
 	nvt_check_fw_reset_state(RESET_STATE_REK);
 
-	if (!ts->db_wakeup) {
+	if (!ts->suspend_db_wakeup) {
 		nvt_irq_enable(true);
 	}
 

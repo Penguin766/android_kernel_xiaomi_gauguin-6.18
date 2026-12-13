@@ -142,6 +142,7 @@ struct nvt_ts_data {
 	struct pinctrl_state *pinctrl_state_active;
 	struct pinctrl_state *pinctrl_state_suspend;
 	int db_wakeup;
+	int suspend_db_wakeup;
 	bool lkdown_readed;
 	u8 lockdown_info[NVT_LOCKDOWN_SIZE];
 	uint32_t config_array_size;

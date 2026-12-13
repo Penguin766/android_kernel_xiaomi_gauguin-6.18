@@ -45,7 +45,7 @@ static int add_to_rbuf(struct mbox_chan *chan, void *mssg)
 	return idx;
 }
 
-static void msg_submit(struct mbox_chan *chan)
+static int __msg_submit(struct mbox_chan *chan)
 {
 	unsigned count, idx;
 	void *data;
@@ -73,6 +73,25 @@ static void msg_submit(struct mbox_chan *chan)
 			chan->msg_count--;
 		}
 	}
+
+	return err;
+}
+
+static void msg_submit(struct mbox_chan *chan)
+{
+	int err;
+
+	/*
+	 * A controller that shares one transmit slot between its channels
+	 * returns -EAGAIN while another channel's message is in flight.
+	 * Nothing would resubmit this message later, so retry until the
+	 * slot is free.
+	 */
+	do {
+		err = __msg_submit(chan);
+		if (err == -EAGAIN)
+			cpu_relax();
+	} while (err == -EAGAIN);
 
 	if (!err && (chan->txdone_method & TXDONE_BY_POLL)) {
 		/* kick start the timer immediately to avoid delays */

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+&qupv3_se9_spi {
+	status = "ok";
+
+	irled@0 {
+		compatible = "ir-spi-led";
+		reg = <0>;
+		spi-max-frequency = <19200000>;
+	};
+};

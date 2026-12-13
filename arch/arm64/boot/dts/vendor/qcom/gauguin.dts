@@ -12,6 +12,7 @@
 #include "gauguin-audio-overlay.dtsi"
 #include "gauguin-thermal.dtsi"
 #include "gauguin-haptics.dtsi"
+#include "gauguin-ir.dtsi"
 
 / {
 	model = "Xiaomi Mi 10T Lite 5G";

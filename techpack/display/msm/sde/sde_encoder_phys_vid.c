@@ -288,6 +288,15 @@ static void programmable_fetch_config(struct sde_encoder_phys *phys_enc,
 
 	phys_enc->pf_time_in_us = 0;
 	vfp_fetch_lines = programmable_fetch_get_num_lines(vid_enc, timing);
+
+	/*
+	 * The bootloader leaves programmable fetch off. Enabling it on the
+	 * pipeline it set up overflows the DSI FIFOs at the first refresh
+	 * rate switch, so keep it off until the first full enable.
+	 */
+	if (phys_enc->splash_fetch_hold)
+		vfp_fetch_lines = 0;
+
 	if (vfp_fetch_lines) {
 		vert_total = get_vertical_total(timing);
 		horiz_total = get_horizontal_total(timing);
@@ -1157,6 +1166,9 @@ static void sde_encoder_phys_vid_disable(struct sde_encoder_phys *phys_enc)
 		SDE_ERROR("invalid encoder/device\n");
 		return;
 	}
+
+	phys_enc->splash_fetch_hold = false;
+
 	priv = phys_enc->parent->dev->dev_private;
 
 	vid_enc = to_sde_encoder_phys_vid(phys_enc);

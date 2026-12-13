@@ -320,7 +320,7 @@ static struct clk_alpha_pll cam_cc_pll2 = {
 			.name = "cam_cc_pll2",
 			.parent_names = (const char *[]){ "bi_tcxo" },
 			.num_parents = 1,
-			.ops = &clk_agera_pll_ops,
+			.ops = &clk_alpha_pll_agera_ops,
 		},
 		.vdd_data = {
 			.vdd_class = &vdd_mx,

@@ -9,6 +9,7 @@
 #define CAM_LEGACY_COMMON_OPCODE_MAX	(CAM_COMMON_OPCODE_BASE + 0x9)
 #define CAM_LEGACY_REQ_MGR_OPCODE_LAST	(CAM_LEGACY_COMMON_OPCODE_MAX + 0xf)
 #define CAM_LEGACY_ISP_HW_MAX		5
+#define CAM_LEGACY_FLASH_MAX_LED_TRIGGERS	3
 
 #define CAM_SENSOR_OP_MODE_PORTRAIT	0x8002
 #define CAM_SENSOR_OP_MODE_FACEUNLOCK	0x8006
@@ -33,6 +34,31 @@ struct cam_legacy_sensor_acquire_dev {
 	__u32 reserved;
 	__u64 info_handle;
 	__u32 operation_mode;
+} __packed;
+
+struct cam_legacy_flash_query_cap_info {
+	__u32 slot_info;
+	__u32 max_current_flash[CAM_LEGACY_FLASH_MAX_LED_TRIGGERS];
+	__u32 max_duration_flash[CAM_LEGACY_FLASH_MAX_LED_TRIGGERS];
+	__u32 max_current_torch[CAM_LEGACY_FLASH_MAX_LED_TRIGGERS];
+} __packed;
+
+struct cam_legacy_flash_set_on_off {
+	__u32 count;
+	__u8  opcode;
+	__u8  cmd_type;
+	__u16 reserved;
+	__u32 led_current_ma[CAM_LEGACY_FLASH_MAX_LED_TRIGGERS];
+} __packed;
+
+struct cam_legacy_flash_set_rer {
+	__u32 count;
+	__u8  opcode;
+	__u8  cmd_type;
+	__u16 num_iteration;
+	__u32 led_on_delay_ms;
+	__u32 led_off_delay_ms;
+	__u32 led_current_ma[CAM_LEGACY_FLASH_MAX_LED_TRIGGERS];
 } __packed;
 
 /* Opcodes defined past CAM_COMMON_OPCODE_MAX moved up by one with CAM_QUERY_CAP_V2. */

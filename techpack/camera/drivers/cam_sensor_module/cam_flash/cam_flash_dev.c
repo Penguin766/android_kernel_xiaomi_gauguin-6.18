@@ -8,6 +8,7 @@
 #include "cam_flash_dev.h"
 #include "cam_flash_soc.h"
 #include "cam_flash_core.h"
+#include "cam_legacy_uapi.h"
 #include "cam_common_util.h"
 #include "camera_main.h"
 #ifdef CONFIG_CAMERA_FLASH_PWM
@@ -196,6 +197,28 @@ static int32_t cam_flash_driver_cmd(struct cam_flash_ctrl *fctrl,
 				CAM_ERR(CAM_FLASH, "Power Down Failed");
 				goto release_mutex;
 			}
+		}
+#endif
+#if IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI)
+		{
+			struct cam_legacy_flash_query_cap_info lcap = {0};
+
+			lcap.slot_info = flash_cap.slot_info;
+			for (i = 0; i < CAM_FLASH_MAX_LED_TRIGGERS; i++) {
+				lcap.max_current_flash[i] =
+					flash_cap.max_current_flash[i];
+				lcap.max_duration_flash[i] =
+					flash_cap.max_duration_flash[i];
+				lcap.max_current_torch[i] =
+					flash_cap.max_current_torch[i];
+			}
+			if (copy_to_user(u64_to_user_ptr(cmd->handle),
+				&lcap, sizeof(lcap))) {
+				CAM_ERR(CAM_FLASH, "Failed Copy to User");
+				rc = -EFAULT;
+				goto release_mutex;
+			}
+			break;
 		}
 #endif
 		if (copy_to_user(u64_to_user_ptr(cmd->handle),

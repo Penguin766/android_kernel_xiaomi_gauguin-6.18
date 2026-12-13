@@ -12,6 +12,7 @@
 #include "cam_res_mgr_api.h"
 #include "cam_common_util.h"
 #include "cam_packet_util.h"
+#include "cam_legacy_uapi.h"
 #include <linux/math64.h>
 
 #ifdef CONFIG_CAMERA_FLASH_PWM
@@ -1559,6 +1560,56 @@ update_req_mgr:
 	return rc;
 }
 
+
+#if IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI)
+#define CAM_FLASH_ON_OFF_SIZE	sizeof(struct cam_legacy_flash_set_on_off)
+#define CAM_FLASH_RER_SIZE	sizeof(struct cam_legacy_flash_set_rer)
+#else
+#define CAM_FLASH_ON_OFF_SIZE	sizeof(struct cam_flash_set_on_off)
+#define CAM_FLASH_RER_SIZE	sizeof(struct cam_flash_set_rer)
+#endif
+
+static int cam_flash_dup_on_off(struct cam_flash_set_on_off **dst, void *src)
+{
+#if IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI)
+	struct cam_legacy_flash_set_on_off l;
+	struct cam_flash_set_on_off n = {0};
+	int i;
+
+	memcpy(&l, src, sizeof(l));
+	n.count = l.count;
+	n.opcode = l.opcode;
+	n.cmd_type = l.cmd_type;
+	for (i = 0; i < CAM_FLASH_MAX_LED_TRIGGERS; i++)
+		n.led_current_ma[i] = l.led_current_ma[i];
+	return cam_common_mem_kdup((void **)dst, &n, sizeof(n));
+#else
+	return cam_common_mem_kdup((void **)dst, src, sizeof(**dst));
+#endif
+}
+
+static int cam_flash_dup_rer(struct cam_flash_set_rer **dst, void *src)
+{
+#if IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI)
+	struct cam_legacy_flash_set_rer l;
+	struct cam_flash_set_rer n = {0};
+	int i;
+
+	memcpy(&l, src, sizeof(l));
+	n.count = l.count;
+	n.opcode = l.opcode;
+	n.cmd_type = l.cmd_type;
+	n.num_iteration = l.num_iteration;
+	n.led_on_delay_ms = l.led_on_delay_ms;
+	n.led_off_delay_ms = l.led_off_delay_ms;
+	for (i = 0; i < CAM_FLASH_MAX_LED_TRIGGERS; i++)
+		n.led_current_ma[i] = l.led_current_ma[i];
+	return cam_common_mem_kdup((void **)dst, &n, sizeof(n));
+#else
+	return cam_common_mem_kdup((void **)dst, src, sizeof(**dst));
+#endif
+}
+
 int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 {
 	int rc = 0, i = 0;
@@ -1694,7 +1745,7 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 		case CAMERA_SENSOR_FLASH_CMD_TYPE_INIT_FIRE: {
 			CAM_DBG(CAM_FLASH, "INIT_FIRE Operation");
 
-			if (remain_len < sizeof(struct cam_flash_set_on_off)) {
+			if (remain_len < CAM_FLASH_ON_OFF_SIZE) {
 				CAM_ERR(CAM_FLASH, "Not enough buffer");
 				rc = -EINVAL;
 				cam_mem_put_cpu_buf(cmd_desc->mem_handle);
@@ -1714,9 +1765,8 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 			}
 
 			count = flash_operation_info_u->count;
-			rc = cam_common_mem_kdup((void**)&flash_operation_info,
-					flash_operation_info_u,
-					sizeof(struct cam_flash_set_on_off));
+			rc = cam_flash_dup_on_off(&flash_operation_info,
+					flash_operation_info_u);
 			if (rc) {
 				CAM_ERR(CAM_FLASH, "Alloc and copy flash operation info failed");
 				break;
@@ -1835,7 +1885,7 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 				cam_mem_put_cpu_buf(config.packet_handle);
 				return -EINVAL;
 			}
-			if (remain_len < sizeof(struct cam_flash_set_on_off)) {
+			if (remain_len < CAM_FLASH_ON_OFF_SIZE) {
 				CAM_ERR(CAM_FLASH, "Not enough buffer");
 				rc = -EINVAL;
 				cam_mem_put_cpu_buf(cmd_desc->mem_handle);
@@ -1855,9 +1905,8 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 			}
 
 			count = flash_operation_info_u->count;
-			rc = cam_common_mem_kdup((void**)&flash_operation_info,
-					flash_operation_info_u,
-					sizeof(struct cam_flash_set_on_off));
+			rc = cam_flash_dup_on_off(&flash_operation_info,
+					flash_operation_info_u);
 			if (rc) {
 				CAM_ERR(CAM_FLASH, "Alloc and copy flash operation info failed");
 				break;
@@ -1947,7 +1996,7 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 		switch (cmn_hdr->cmd_type) {
 		case CAMERA_SENSOR_FLASH_CMD_TYPE_WIDGET: {
 			CAM_DBG(CAM_FLASH, "Widget Flash Operation");
-			if (remain_len < sizeof(struct cam_flash_set_on_off)) {
+			if (remain_len < CAM_FLASH_ON_OFF_SIZE) {
 				CAM_ERR(CAM_FLASH, "Not enough buffer");
 				rc = -EINVAL;
 				cam_mem_put_cpu_buf(cmd_desc->mem_handle);
@@ -1967,9 +2016,8 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 			}
 
 			count = flash_operation_info_u->count;
-			rc = cam_common_mem_kdup((void**)&flash_operation_info,
-					flash_operation_info_u,
-					sizeof(struct cam_flash_set_on_off));
+			rc = cam_flash_dup_on_off(&flash_operation_info,
+					flash_operation_info_u);
 			if (rc) {
 				CAM_ERR(CAM_FLASH, "Alloc and copy flash operation info failed");
 				break;
@@ -2045,7 +2093,7 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 		}
 		case CAMERA_SENSOR_FLASH_CMD_TYPE_RER: {
 			rc = 0;
-			if (remain_len < sizeof(struct cam_flash_set_rer)) {
+			if (remain_len < CAM_FLASH_RER_SIZE) {
 				CAM_ERR(CAM_FLASH, "Not enough buffer");
 				rc = -EINVAL;
 				cam_mem_put_cpu_buf(cmd_desc->mem_handle);
@@ -2063,9 +2111,7 @@ int cam_flash_pmic_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 			}
 
 			count = flash_rer_info_u->count;
-			rc = cam_common_mem_kdup((void**)&flash_rer_info,
-				flash_rer_info_u,
-				sizeof(struct cam_flash_set_rer));
+			rc = cam_flash_dup_rer(&flash_rer_info, flash_rer_info_u);
 
 			if(rc) {
 				CAM_ERR(CAM_FLASH, "Alloc and copy flash operation info failed");

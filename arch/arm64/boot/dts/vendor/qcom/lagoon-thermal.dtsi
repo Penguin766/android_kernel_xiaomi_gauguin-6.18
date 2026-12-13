@@ -1369,7 +1369,7 @@
 		polling-delay-passive = <0>;
 		polling-delay = <0>;
 		thermal-sensors = <&tsens0 16>;
-		thermal-governor = "low_limits_floor";
+		thermal-governor = "user_space";
 		wake-capable-sensor;
 		tracks-low;
 		trips {
@@ -1392,7 +1392,7 @@
 		polling-delay-passive = <0>;
 		polling-delay = <0>;
 		thermal-sensors = <&tsens0 16>;
-		thermal-governor = "low_limits_cap";
+		thermal-governor = "user_space";
 		wake-capable-sensor;
 		tracks-low;
 		trips {
@@ -1420,7 +1420,7 @@
 		polling-delay-passive = <0>;
 		polling-delay = <0>;
 		thermal-sensors = <&tsens1 16>;
-		thermal-governor = "low_limits_floor";
+		thermal-governor = "user_space";
 		wake-capable-sensor;
 		tracks-low;
 		trips {
@@ -1443,7 +1443,7 @@
 		polling-delay-passive = <0>;
 		polling-delay = <0>;
 		thermal-sensors = <&tsens1 16>;
-		thermal-governor = "low_limits_cap";
+		thermal-governor = "user_space";
 		wake-capable-sensor;
 		tracks-low;
 		trips {

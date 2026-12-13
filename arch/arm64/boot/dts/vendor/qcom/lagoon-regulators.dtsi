@@ -483,6 +483,33 @@
 			qcom,init-mode = <RPMH_REGULATOR_MODE_LPM>;
 		};
 	};
+
+	rpmh-regulator-smpa2 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "smpa2";
+		S2A:
+		pm6350_s2: regulator-pm6350-s2 {
+			regulator-name = "pm6350_s2";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <1503000>;
+			regulator-max-microvolt = <2048000>;
+			qcom,init-voltage = <1503000>;
+		};
+	};
+
+	rpmh-regulator-smpe8 {
+		compatible = "qcom,rpmh-vrm-regulator";
+		qcom,resource-name = "smpe8";
+		S8E:
+		pm6150a_s8: regulator-pm6150a-s8 {
+			regulator-name = "pm6150a_s8";
+			qcom,set = <RPMH_REGULATOR_SET_ALL>;
+			regulator-min-microvolt = <313000>;
+			regulator-max-microvolt = <1395000>;
+			qcom,init-voltage = <313000>;
+		};
+	};
+
 	rpmh-regulator-bobe1 {
 		compatible = "qcom,rpmh-vrm-regulator";
 		qcom,resource-name = "bobe1";

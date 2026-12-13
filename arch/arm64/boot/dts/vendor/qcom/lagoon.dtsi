@@ -1861,3 +1861,4 @@
 #include "lagoon-sde.dtsi"
 #include "lagoon-gpu.dtsi"
 #include "lagoon-vidc.dtsi"
+#include "camera/lagoon-camera.dtsi"

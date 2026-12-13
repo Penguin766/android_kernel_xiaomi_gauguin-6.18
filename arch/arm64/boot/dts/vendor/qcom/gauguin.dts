@@ -13,6 +13,7 @@
 #include "gauguin-thermal.dtsi"
 #include "gauguin-haptics.dtsi"
 #include "gauguin-ir.dtsi"
+#include "gauguin-fingerprint.dtsi"
 
 / {
 	model = "Xiaomi Mi 10T Lite 5G";

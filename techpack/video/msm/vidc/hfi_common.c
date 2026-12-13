@@ -5,6 +5,7 @@
 
 #include <linux/firmware.h>
 #include <linux/io.h>
+#include <linux/clk/qcom.h>
 #include <linux/of_address.h>
 #include <linux/soc/qcom/mdt_loader.h>
 #include "hfi_common.h"
@@ -3135,6 +3136,15 @@ void __disable_unprepare_clks(struct venus_hfi_device *device)
 		d_vpr_h("Clock: %s disable and unprepare\n",
 				cl->name);
 
+		if (cl->has_mem_retention) {
+			if (qcom_clk_set_flags(cl->clk, CLKFLAG_NORETAIN_PERIPH))
+				d_vpr_e("Failed set flag NORETAIN_PERIPH %s\n",
+					cl->name);
+			if (qcom_clk_set_flags(cl->clk, CLKFLAG_NORETAIN_MEM))
+				d_vpr_e("Failed set flag NORETAIN_MEM %s\n",
+					cl->name);
+		}
+
 		if (!__clk_is_enabled(cl->clk))
 			d_vpr_e("%s: clock %s already disabled\n",
 				__func__, cl->name);
@@ -3200,6 +3210,15 @@ static inline int __prepare_enable_clks(struct venus_hfi_device *device,
 		if (cl->has_scaling)
 			__set_clk_rate(device, cl,
 					clk_round_rate(cl->clk, 0), sid);
+
+		if (cl->has_mem_retention) {
+			if (qcom_clk_set_flags(cl->clk, CLKFLAG_RETAIN_PERIPH))
+				s_vpr_e(sid, "Failed set flag RETAIN_PERIPH %s\n",
+					cl->name);
+			if (qcom_clk_set_flags(cl->clk, CLKFLAG_RETAIN_MEM))
+				s_vpr_e(sid, "Failed set flag RETAIN_MEM %s\n",
+					cl->name);
+		}
 
 		if (__clk_is_enabled(cl->clk))
 			s_vpr_e(sid, "%s: clock %s already enabled\n",

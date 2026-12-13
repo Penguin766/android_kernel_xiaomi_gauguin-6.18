@@ -43,6 +43,15 @@
 #include "kona-port-config.h"
 #include "msm_dailink.h"
 
+#ifdef CONFIG_SND_SOC_CS35L41
+/* Speaker and receiver CS35L41 amplifiers share the tertiary TDM bus */
+SND_SOC_DAILINK_DEFS(tert_tdm_rx_0_cs35l41,
+	DAILINK_COMP_ARRAY(COMP_CPU("msm-dai-q6-tdm.36896")),
+	DAILINK_COMP_ARRAY(COMP_CODEC("cs35l41.0-0040", "cs35l41.0-0040"),
+			   COMP_CODEC("cs35l41.0-0041", "cs35l41.0-0041")),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-routing")));
+#endif
+
 #define DRV_NAME "kona-asoc-snd"
 #define __CHIPSET__ "KONA "
 #define MSM_DAILINK_NAME(name) (__CHIPSET__#name)
@@ -6602,7 +6611,11 @@ static struct snd_soc_dai_link msm_tdm_be_dai_links[] = {
 		.ops = &kona_tdm_be_ops,
 		.ignore_suspend = 1,
 		.ignore_pmdown_time = 1,
+#ifdef CONFIG_SND_SOC_CS35L41
+		SND_SOC_DAILINK_REG(tert_tdm_rx_0_cs35l41),
+#else
 		SND_SOC_DAILINK_REG(tert_tdm_rx_0),
+#endif
 	},
 	{
 		.name = LPASS_BE_TERT_TDM_TX_0,

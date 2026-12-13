@@ -3538,6 +3538,9 @@ int msm_venc_set_bitrate_boost_margin(struct msm_vidc_inst *inst, u32 enable)
 	hdev = inst->core->device;
 	vpu = inst->core->platform_data->vpu_ver;
 
+	if (inst->core->resources.no_bitrate_boost)
+		return 0;
+
 	if (!enable) {
 		boost_margin.margin = 0;
 		goto setprop;

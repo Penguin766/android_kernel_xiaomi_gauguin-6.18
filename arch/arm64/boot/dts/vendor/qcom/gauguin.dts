@@ -22,6 +22,10 @@
 
 	aliases {
 		hsuart0 = &qupv3_se1_4uart; /* Bluetooth, /dev/ttyHS0 */
+		/* msm-4.19 bus numbers; the CS35L41 DAI names include the bus */
+		i2c0 = &qupv3_se7_i2c;
+		i2c1 = &qupv3_se8_i2c;
+		i2c2 = &qupv3_se10_i2c;
 	};
 };
 

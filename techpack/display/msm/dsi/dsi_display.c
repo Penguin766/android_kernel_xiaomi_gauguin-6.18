@@ -8809,6 +8809,32 @@ static void dsi_display_panel_id_notification(struct dsi_display *display)
 	}
 }
 
+/*
+ * The bootloader's panel init can leave the panel reporting sleep-in and
+ * booster off (power mode 0x0c), which fails the first ESD status read.
+ * Exit sleep and turn the display on again so it reports 0x9c.
+ */
+static void dsi_display_splash_wake_panel(struct dsi_display *display)
+{
+	struct mipi_dsi_device *dsi = &display->panel->mipi_device;
+	ssize_t rc;
+
+	dsi_display_clk_ctrl(display->dsi_clk_handle, DSI_ALL_CLKS, DSI_CLK_ON);
+	dsi_panel_acquire_panel_lock(display->panel);
+
+	rc = mipi_dsi_dcs_write(dsi, MIPI_DCS_EXIT_SLEEP_MODE, NULL, 0);
+	if (rc >= 0) {
+		msleep(70);
+		rc = mipi_dsi_dcs_write(dsi, MIPI_DCS_SET_DISPLAY_ON, NULL, 0);
+	}
+	if (rc < 0)
+		DSI_ERR("[%s] failed to wake panel after splash, rc=%zd\n",
+			display->name, rc);
+
+	dsi_panel_release_panel_lock(display->panel);
+	dsi_display_clk_ctrl(display->dsi_clk_handle, DSI_ALL_CLKS, DSI_CLK_OFF);
+}
+
 int dsi_display_enable(struct dsi_display *display)
 {
 	int rc = 0;
@@ -8830,6 +8856,7 @@ int dsi_display_enable(struct dsi_display *display)
 	 * resource/trusted vm and hence we return early
 	 */
 	if (is_skip_op_required(display)) {
+		bool splash = display->is_cont_splash_enabled;
 
 		dsi_display_config_ctrl_for_cont_splash(display);
 
@@ -8841,6 +8868,8 @@ int dsi_display_enable(struct dsi_display *display)
 		}
 
 		display->panel->panel_initialized = true;
+		if (splash)
+			dsi_display_splash_wake_panel(display);
 		DSI_DEBUG("cont splash enabled, display enable not required\n");
 		dsi_display_panel_id_notification(display);
 

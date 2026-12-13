@@ -85,3 +85,4 @@ obj-$(CONFIG_QSEECOM)		+= qseecom/
 obj-$(CONFIG_MMI_SYS_TEMP)	+= mmi_sys_temp/
 obj-$(CONFIG_MOTO_UTAGS)	+= utag/
 obj-$(CONFIG_SARSENSOR_SX937X)	+= sx937x/
+obj-$(CONFIG_FPR_FPC)		+= fpr_FingerprintCard/

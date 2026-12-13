@@ -17,6 +17,23 @@
  */
 
 /* ION_BIT(0) is reserved for the generic system heap. */
+#ifdef __KERNEL__
+/* In-kernel ion_alloc() callers use the 5.4 IDs. */
+#define ION_QSECOM_TA_HEAP_ID		ION_BIT(1)
+#define ION_CAMERA_HEAP_ID		ION_BIT(2)
+#define ION_DISPLAY_HEAP_ID		ION_BIT(3)
+#define ION_ADSP_HEAP_ID		ION_BIT(4)
+#define ION_AUDIO_ML_HEAP_ID		ION_BIT(5)
+#define ION_USER_CONTIG_HEAP_ID		ION_BIT(6)
+#define ION_QSECOM_HEAP_ID		ION_BIT(7)
+#define ION_AUDIO_HEAP_ID		ION_BIT(8)
+#define ION_CP_MM_HEAP_ID		ION_BIT(9)
+#define ION_SECURE_HEAP_ID		ION_BIT(10)
+#define ION_SECURE_DISPLAY_HEAP_ID	ION_BIT(11)
+#define ION_SPSS_HEAP_ID		ION_BIT(14)
+#define ION_SECURE_CARVEOUT_HEAP_ID	ION_BIT(15)
+#else
+/* /dev/ion serves the msm-4.19 IDs (QCOM_LEGACY_ION_MSM419_IDS). */
 #define ION_QSECOM_TA_HEAP_ID		ION_BIT(19)
 #define ION_CAMERA_HEAP_ID		ION_BIT(20)
 #define ION_DISPLAY_HEAP_ID		ION_BIT(3)
@@ -30,6 +47,7 @@
 #define ION_SECURE_DISPLAY_HEAP_ID	ION_BIT(10)
 #define ION_SPSS_HEAP_ID		ION_BIT(13)
 #define ION_SECURE_CARVEOUT_HEAP_ID	ION_BIT(14)
+#endif
 #define ION_TUI_CARVEOUT_HEAP_ID	ION_BIT(16)
 #define ION_SYSTEM_HEAP_ID		ION_BIT(25)
 #define ION_HEAP_ID_RESERVED		ION_BIT(31)

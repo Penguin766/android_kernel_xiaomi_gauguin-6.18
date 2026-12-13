@@ -99,8 +99,61 @@ static int pm8008_regulator_get_voltage_sel(struct regulator_dev *rdev)
 	return regulator_map_voltage_linear_range(rdev, uV, INT_MAX);
 }
 
+/*
+ * The LDOs round programmed voltages up to the next set point, so accept
+ * requests that fall between two set points like the hardware does.
+ */
+static int pm8008_regulator_map_voltage(struct regulator_dev *rdev,
+		int min_uV, int max_uV)
+{
+	const struct linear_range *r = rdev->desc->linear_ranges;
+	unsigned int sel;
+
+	if (min_uV < r->min)
+		min_uV = r->min;
+
+	sel = r->min_sel + DIV_ROUND_UP(min_uV - r->min, r->step);
+	if (sel > r->max_sel)
+		return -EINVAL;
+
+	if (r->min + (sel - r->min_sel) * r->step >= max_uV + r->step)
+		return -EINVAL;
+
+	return sel;
+}
+
+static int pm8008_regulator_set_voltage(struct regulator_dev *rdev,
+		int min_uV, int max_uV, unsigned int *selector)
+{
+	int sel;
+
+	sel = pm8008_regulator_map_voltage(rdev, min_uV, max_uV);
+	if (sel < 0)
+		return sel;
+
+	*selector = sel;
+
+	return pm8008_regulator_set_voltage_sel(rdev, sel);
+}
+
+static int pm8008_regulator_of_parse_cb(struct device_node *np,
+		const struct regulator_desc *desc,
+		struct regulator_config *config)
+{
+	struct pm8008_regulator *preg = container_of(desc,
+			struct pm8008_regulator, desc);
+	u32 uV;
+
+	if (!of_property_read_u32(np, "qcom,min-dropout-microvolt", &uV))
+		preg->desc.min_dropout_uV = uV;
+
+	return 0;
+}
+
 static const struct regulator_ops pm8008_regulator_ops = {
 	.list_voltage		= regulator_list_voltage_linear,
+	.map_voltage		= pm8008_regulator_map_voltage,
+	.set_voltage		= pm8008_regulator_set_voltage,
 	.set_voltage_sel	= pm8008_regulator_set_voltage_sel,
 	.get_voltage_sel	= pm8008_regulator_get_voltage_sel,
 	.enable			= regulator_enable_regmap,
@@ -159,6 +212,7 @@ static int pm8008_regulator_probe(struct platform_device *pdev)
 		desc->ramp_delay = DEFAULT_VOLTAGE_STEPPER_RATE >> val;
 
 		desc->min_dropout_uV = data->min_dropout_uV;
+		desc->of_parse_cb = pm8008_regulator_of_parse_cb;
 
 		desc->enable_reg = preg->base + LDO_ENABLE_REG;
 		desc->enable_mask = ENABLE_BIT;

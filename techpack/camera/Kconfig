@@ -92,3 +92,10 @@ config SPECTRA_SENSOR
 	  sensor module files will be included to enable the driver.
 	  eeprom, flash, csiphy all other module will be included
 	  to make the sensor functional.
+
+config SPECTRA_LRME
+	bool "enable camera LRME module"
+	help
+	  This is enabling camera LRME module.
+	  LRME (low resolution motion estimation) hardware files
+	  will be included to enable the LRME driver.

@@ -1470,6 +1470,12 @@ static int thermal_zone_init_governor(struct thermal_zone_device *tz)
 	else
 		governor = def_governor;
 
+	if (!governor) {
+		dev_warn(&tz->device, "unknown governor %s, using default\n",
+			 tz->tzp->governor_name);
+		governor = def_governor;
+	}
+
 	return thermal_set_governor(tz, governor);
 }
 

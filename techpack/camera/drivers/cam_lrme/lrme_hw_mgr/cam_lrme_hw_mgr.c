@@ -364,8 +364,11 @@ static void cam_lrme_mgr_util_put_frame_req(
 	}
 
 	mutex_lock(lock);
-	if (free_buffer)
+	if (free_buffer) {
 		cam_mem_put_cpu_buf(frame_req->hw_update_entries[0].handle);
+		memset(frame_req, 0x0, sizeof(*frame_req));
+		INIT_LIST_HEAD(&frame_req->frame_list);
+	}
 
 	list_add_tail(&frame_req->frame_list, src_list);
 	mutex_unlock(lock);
@@ -541,8 +544,6 @@ static int cam_lrme_mgr_cb(void *data,
 	if (cb_args->cb_type & CAM_LRME_CB_PUT_FRAME) {
 		cam_lrme_mgr_util_put_frame_req(&hw_mgr->frame_free_list,
 				frame_req, &hw_mgr->free_req_lock, true);
-		memset(frame_req, 0x0, sizeof(*frame_req));
-		INIT_LIST_HEAD(&frame_req->frame_list);
 		cb_args->cb_type &= ~CAM_LRME_CB_PUT_FRAME;
 		frame_req = NULL;
 	}
@@ -585,8 +586,6 @@ static int cam_lrme_mgr_cb(void *data,
 	cam_lrme_mgr_util_put_frame_req(&hw_mgr->frame_free_list,
 				frame_req,
 				&hw_mgr->free_req_lock, true);
-	memset(frame_req, 0x0, sizeof(*frame_req));
-	INIT_LIST_HEAD(&frame_req->frame_list);
 
 	rc = cam_lrme_mgr_util_schedule_frame_req(hw_mgr, hw_device);
 
@@ -775,7 +774,6 @@ static int cam_lrme_mgr_hw_flush(void *hw_mgr_priv, void *hw_flush_args)
 		frame_req = req_list[i];
 		cam_lrme_mgr_util_put_frame_req(&hw_mgr->frame_free_list,
 			frame_req, &hw_mgr->free_req_lock, true);
-		memset(frame_req, 0x0, sizeof(*frame_req));
 	}
 
 	req_list = (struct cam_lrme_frame_request **)args->flush_req_active;

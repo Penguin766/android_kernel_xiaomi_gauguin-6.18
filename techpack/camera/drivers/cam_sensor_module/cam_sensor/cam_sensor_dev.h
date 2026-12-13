@@ -25,6 +25,7 @@
 #include <cam_sensor_io.h>
 #include "cam_debug_util.h"
 #include "cam_context.h"
+#include "cam_legacy_uapi.h"
 
 #define NUM_MASTERS 2
 #define NUM_QUEUES 2
@@ -130,6 +131,7 @@ struct cam_sensor_ctrl_t {
 	bool bob_pwm_switch;
 	uint32_t last_flush_req;
 	uint16_t pipeline_delay;
+	uint32_t operation_mode;
 	uint32_t batch_number;
 	uint32_t probe_sensor_slave_addr;
 #ifdef CONFIG_CAMERA_SUB_DEVICE_PROBE

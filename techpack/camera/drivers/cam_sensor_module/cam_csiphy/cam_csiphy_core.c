@@ -10,6 +10,7 @@
 
 #include "cam_compat.h"
 #include "cam_csiphy_core.h"
+#include "cam_legacy_uapi.h"
 #include "cam_csiphy_dev.h"
 #include "cam_csiphy_soc.h"
 #include "cam_common_util.h"
@@ -358,6 +359,10 @@ int32_t cam_cmd_buf_parser(struct csiphy_device *csiphy_dev,
 	struct cam_cmd_buf_desc *cmd_desc = NULL;
 	uint32_t                *cmd_buf = NULL;
 	struct cam_csiphy_info  *cam_cmd_csiphy_info = NULL;
+	struct cam_csiphy_info  csiphy_info_buf;
+	struct cam_legacy_csiphy_info *legacy_info = NULL;
+	size_t                  info_size = IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI) ?
+		sizeof(*legacy_info) : sizeof(struct cam_csiphy_info);
 	size_t                  len;
 	size_t                  remain_len;
 	int                     index;
@@ -427,8 +432,8 @@ int32_t cam_cmd_buf_parser(struct csiphy_device *csiphy_dev,
 		return rc;
 	}
 
-	if ((len < sizeof(struct cam_csiphy_info)) ||
-		(cmd_desc->offset > (len - sizeof(struct cam_csiphy_info)))) {
+	if ((len < info_size) ||
+		(cmd_desc->offset > (len - info_size))) {
 		CAM_ERR(CAM_CSIPHY,
 			"Not enough buffer provided for cam_cisphy_info");
 		cam_mem_put_cpu_buf((int32_t)cfg_dev->packet_handle);
@@ -439,7 +444,20 @@ int32_t cam_cmd_buf_parser(struct csiphy_device *csiphy_dev,
 
 	cmd_buf = (uint32_t *)generic_ptr;
 	cmd_buf += cmd_desc->offset / 4;
-	cam_cmd_csiphy_info = (struct cam_csiphy_info *)cmd_buf;
+	if (IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI)) {
+		legacy_info = (struct cam_legacy_csiphy_info *)cmd_buf;
+		csiphy_info_buf = (struct cam_csiphy_info) {
+			.lane_assign = legacy_info->lane_assign,
+			.mipi_flags = legacy_info->mipi_flags,
+			.lane_cnt = legacy_info->lane_cnt,
+			.secure_mode = legacy_info->secure_mode,
+			.settle_time = legacy_info->settle_time,
+			.data_rate = legacy_info->data_rate,
+		};
+		cam_cmd_csiphy_info = &csiphy_info_buf;
+	} else {
+		cam_cmd_csiphy_info = (struct cam_csiphy_info *)cmd_buf;
+	}
 
 	index = cam_csiphy_get_instance_offset(csiphy_dev, cfg_dev->dev_handle);
 	if (index < 0 || index  >= csiphy_dev->session_max_device_support) {
@@ -472,6 +490,9 @@ int32_t cam_cmd_buf_parser(struct csiphy_device *csiphy_dev,
 		cam_cmd_csiphy_info->secure_mode;
 	csiphy_dev->csiphy_info[index].mipi_flags =
 		cam_cmd_csiphy_info->mipi_flags;
+	if (legacy_info)
+		csiphy_dev->csiphy_info[index].csiphy_3phase =
+			legacy_info->csiphy_3phase;
 
 	lane_assign = csiphy_dev->csiphy_info[index].lane_assign;
 	lane_cnt = csiphy_dev->csiphy_info[index].lane_cnt;
@@ -1017,14 +1038,29 @@ static int32_t cam_csiphy_external_cmd(struct csiphy_device *csiphy_dev,
 	struct cam_config_dev_cmd *p_submit_cmd)
 {
 	struct cam_csiphy_info cam_cmd_csiphy_info;
+	struct cam_legacy_csiphy_info legacy_info;
 	int32_t rc = 0;
 	int32_t  index = -1;
 
-	if (copy_from_user(&cam_cmd_csiphy_info,
+	if (IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI)) {
+		if (copy_from_user(&legacy_info,
+			u64_to_user_ptr(p_submit_cmd->packet_handle),
+			sizeof(legacy_info)))
+			rc = -EFAULT;
+		cam_cmd_csiphy_info = (struct cam_csiphy_info) {
+			.lane_assign = legacy_info.lane_assign,
+			.lane_cnt = legacy_info.lane_cnt,
+			.settle_time = legacy_info.settle_time,
+			.data_rate = legacy_info.data_rate,
+		};
+	} else if (copy_from_user(&cam_cmd_csiphy_info,
 		u64_to_user_ptr(p_submit_cmd->packet_handle),
 		sizeof(struct cam_csiphy_info))) {
-		CAM_ERR(CAM_CSIPHY, "failed to copy cam_csiphy_info\n");
 		rc = -EFAULT;
+	}
+
+	if (rc) {
+		CAM_ERR(CAM_CSIPHY, "failed to copy cam_csiphy_info\n");
 	} else {
 		index = cam_csiphy_get_instance_offset(csiphy_dev,
 			p_submit_cmd->dev_handle);

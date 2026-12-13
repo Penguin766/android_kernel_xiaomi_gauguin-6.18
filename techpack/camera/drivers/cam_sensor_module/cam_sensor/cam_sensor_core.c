@@ -1062,6 +1062,7 @@ int32_t cam_sensor_driver_cmd(struct cam_sensor_ctrl_t *s_ctrl,
 {
 	int rc = 0, pkt_opcode = 0;
 	struct cam_control *cmd = (struct cam_control *)arg;
+	uint32_t op_code;
 	struct cam_sensor_power_ctrl_t *power_info = NULL;
 	if (!s_ctrl || !arg) {
 		CAM_ERR(CAM_SENSOR, "s_ctrl is NULL");
@@ -1069,8 +1070,9 @@ int32_t cam_sensor_driver_cmd(struct cam_sensor_ctrl_t *s_ctrl,
 	}
 
 	power_info = &s_ctrl->sensordata->power_info;
+	op_code = cam_legacy_sensor_opcode(cmd->op_code);
 
-	if (cmd->op_code != CAM_SENSOR_PROBE_CMD) {
+	if (op_code != CAM_SENSOR_PROBE_CMD) {
 		if (cmd->handle_type != CAM_HANDLE_USER_POINTER) {
 			CAM_ERR(CAM_SENSOR, "Invalid handle type: %d",
 				cmd->handle_type);
@@ -1079,7 +1081,7 @@ int32_t cam_sensor_driver_cmd(struct cam_sensor_ctrl_t *s_ctrl,
 	}
 
 	mutex_lock(&(s_ctrl->cam_sensor_mutex));
-	switch (cmd->op_code) {
+	switch (op_code) {
 	case CAM_SENSOR_PROBE_CMD: {
 		if (s_ctrl->is_probe_succeed == 1) {
 			CAM_ERR(CAM_SENSOR,
@@ -1219,6 +1221,9 @@ int32_t cam_sensor_driver_cmd(struct cam_sensor_ctrl_t *s_ctrl,
 		break;
 	case CAM_ACQUIRE_DEV: {
 		struct cam_sensor_acquire_dev sensor_acq_dev;
+		struct cam_legacy_sensor_acquire_dev legacy_acq_dev = {0};
+		size_t acq_size = IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI) ?
+			sizeof(legacy_acq_dev) : sizeof(sensor_acq_dev);
 		struct cam_create_dev_hdl bridge_params;
 
 		if ((s_ctrl->is_probe_succeed == 0) ||
@@ -1235,13 +1240,14 @@ int32_t cam_sensor_driver_cmd(struct cam_sensor_ctrl_t *s_ctrl,
 			rc = -EINVAL;
 			goto release_mutex;
 		}
-		rc = copy_from_user(&sensor_acq_dev,
-			u64_to_user_ptr(cmd->handle),
-			sizeof(sensor_acq_dev));
-		if (rc < 0) {
+		if (copy_from_user(&legacy_acq_dev,
+			u64_to_user_ptr(cmd->handle), acq_size)) {
 			CAM_ERR(CAM_SENSOR, "Failed Copying from user");
+			rc = -EFAULT;
 			goto release_mutex;
 		}
+		memcpy(&sensor_acq_dev, &legacy_acq_dev, sizeof(sensor_acq_dev));
+		s_ctrl->operation_mode = legacy_acq_dev.operation_mode;
 
 		bridge_params.session_hdl = sensor_acq_dev.session_handle;
 		bridge_params.ops = &s_ctrl->bridge_intf.ops;
@@ -1262,9 +1268,9 @@ int32_t cam_sensor_driver_cmd(struct cam_sensor_ctrl_t *s_ctrl,
 
 		CAM_DBG(CAM_SENSOR, "Device Handle: %d",
 			sensor_acq_dev.device_handle);
+		legacy_acq_dev.device_handle = sensor_acq_dev.device_handle;
 		if (copy_to_user(u64_to_user_ptr(cmd->handle),
-			&sensor_acq_dev,
-			sizeof(struct cam_sensor_acquire_dev))) {
+			&legacy_acq_dev, acq_size)) {
 			CAM_ERR(CAM_SENSOR, "Failed Copy to User");
 			rc = -EFAULT;
 			goto release_mutex;
@@ -1614,6 +1620,13 @@ int cam_sensor_publish_dev_info(struct cam_req_mgr_device_info *info)
 		info->p_delay = s_ctrl->pipeline_delay;
 	else
 		info->p_delay = 2;
+
+	if (IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI)) {
+		if (s_ctrl->operation_mode == CAM_SENSOR_OP_MODE_PORTRAIT)
+			info->p_delay = 1;
+		else if (s_ctrl->operation_mode == CAM_SENSOR_OP_MODE_FACEUNLOCK)
+			info->p_delay = 0;
+	}
 	info->trigger = CAM_TRIGGER_POINT_SOF;
 
 	CAM_DBG(CAM_SENSOR, "Rcvd batch_number: %d, sensor_pipeline_delay set: %d",

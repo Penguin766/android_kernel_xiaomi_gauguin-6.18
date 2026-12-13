@@ -28,6 +28,7 @@
 #include "cam_compat.h"
 #include "cam_cpas_hw.h"
 #include "cam_mem_mgr_api.h"
+#include "cam_legacy_uapi.h"
 
 #define CAM_REQ_MGR_EVENT_MAX 30
 
@@ -323,7 +324,7 @@ static long cam_private_ioctl(struct file *file, void *fh,
 	if (!k_ioctl->handle)
 		return -EINVAL;
 
-	switch (k_ioctl->op_code) {
+	switch (cam_legacy_req_mgr_opcode(k_ioctl->op_code)) {
 	case CAM_REQ_MGR_CREATE_SESSION: {
 		struct cam_req_mgr_session_info ses_info;
 

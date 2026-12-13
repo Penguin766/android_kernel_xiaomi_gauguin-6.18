@@ -21,6 +21,7 @@
 #include "cam_sfe_hw_intf.h"
 #include "cam_isp_packet_parser.h"
 #include "cam_ife_hw_mgr.h"
+#include "cam_legacy_uapi.h"
 #include "cam_cdm_intf_api.h"
 #include "cam_packet_util.h"
 #include "cam_debug_util.h"
@@ -223,12 +224,17 @@ static int cam_ife_mgr_get_hw_caps(void *hw_mgr_priv,
 	struct cam_isp_dev_cap_info       *csid_full_hw_info = NULL;
 	struct cam_isp_dev_cap_info       *csid_lite_hw_info = NULL;
 	struct cam_ife_csid_hw_caps       *ife_csid_caps = {0};
+	size_t                             query_size = sizeof(query_isp);
 
 	CAM_DBG(CAM_ISP, "enter");
 
+	if (IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI))
+		query_size = offsetof(struct cam_isp_query_cap_cmd, dev_caps) +
+			CAM_LEGACY_ISP_HW_MAX * sizeof(query_isp.dev_caps[0]);
+
+	memset(&query_isp, 0, sizeof(query_isp));
 	if (copy_from_user(&query_isp,
-		u64_to_user_ptr(query->caps_handle),
-		sizeof(struct cam_isp_query_cap_cmd))) {
+		u64_to_user_ptr(query->caps_handle), query_size)) {
 		rc = -EFAULT;
 		return rc;
 	}
@@ -331,8 +337,12 @@ static int cam_ife_mgr_get_hw_caps(void *hw_mgr_priv,
 		}
 	}
 
+	if (IS_ENABLED(CONFIG_SPECTRA_LEGACY_UAPI) &&
+		query_isp.num_dev > CAM_LEGACY_ISP_HW_MAX)
+		query_isp.num_dev = CAM_LEGACY_ISP_HW_MAX;
+
 	if (copy_to_user(u64_to_user_ptr(query->caps_handle),
-		&query_isp, sizeof(struct cam_isp_query_cap_cmd)))
+		&query_isp, query_size))
 		rc = -EFAULT;
 
 	CAM_DBG(CAM_ISP, "exit rc :%d", rc);

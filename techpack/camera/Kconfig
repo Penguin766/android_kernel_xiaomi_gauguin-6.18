@@ -99,3 +99,12 @@ config SPECTRA_LRME
 	  This is enabling camera LRME module.
 	  LRME (low resolution motion estimation) hardware files
 	  will be included to enable the LRME driver.
+
+config SPECTRA_LEGACY_UAPI
+	bool "camera UAPI compatibility with 4.19 kona userspace"
+	depends on SPECTRA_ISP && SPECTRA_SENSOR
+	help
+	  Accept the camera UAPI of the LA.UM.9.12 (4.19) camera-kernel:
+	  request manager and sensor probe opcodes, the CSIPHY info and
+	  sensor acquire layouts and the shorter ISP query cap reply.
+	  Say Y only when the camera HAL was built against that UAPI.

@@ -14,6 +14,7 @@
 #include "gauguin-haptics.dtsi"
 #include "gauguin-ir.dtsi"
 #include "gauguin-fingerprint.dtsi"
+#include "camera/gauguin-camera-sensor-mtp.dtsi"
 
 / {
 	model = "Xiaomi Mi 10T Lite 5G";

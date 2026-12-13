@@ -13,6 +13,9 @@
 #include <linux/delay.h>
 #include <dsp/msm_audio_ion.h>
 #include <dsp/apr_audio-v2.h>
+#ifdef CONFIG_SND_SOC_ELLIPTIC
+#include <dsp/apr_elliptic.h>
+#endif
 #include <dsp/audio_cal_utils.h>
 #include <dsp/q6afe-v2.h>
 #include <dsp/q6audio-v2.h>
@@ -372,6 +375,18 @@ static struct afe_ctl this_afe;
 static char clk_src_name[CLK_SRC_MAX][CLK_SRC_NAME_MAX];
 
 #define TIMEOUT_MS 1000
+
+#ifdef CONFIG_SND_SOC_ELLIPTIC
+afe_ultrasound_state_t elus_afe = {
+	.ptr_apr = &this_afe.apr,
+	.ptr_status = &this_afe.status,
+	.ptr_state = &this_afe.state,
+	.ptr_wait = this_afe.wait,
+	.ptr_afe_apr_lock = &this_afe.afe_apr_lock,
+	.timeout_ms = TIMEOUT_MS,
+};
+EXPORT_SYMBOL(elus_afe);
+#endif
 #define Q6AFE_MAX_VOLUME 0x3FFF
 
 static int pcm_afe_instance[3];
@@ -1233,6 +1248,13 @@ static int32_t afe_callback(struct apr_client_data *data, void *priv)
 		atomic_set(&this_afe.clk_state, 0);
 		atomic_set(&this_afe.clk_status, 0);
 		wake_up(&this_afe.lpass_core_hw_wait);
+#ifdef CONFIG_SND_SOC_ELLIPTIC
+	} else if (data->opcode == ULTRASOUND_OPCODE) {
+		if (data->payload)
+			elliptic_process_apr_payload(data->payload);
+		else
+			pr_err("%s: ultrasound payload is NULL\n", __func__);
+#endif
 	} else if (data->payload_size) {
 		uint32_t *payload;
 		uint16_t port_id = 0;

@@ -68,6 +68,9 @@
 #include <dsp/q6core.h>
 #include <dsp/q6common.h>
 #include <dsp/audio_cal_utils.h>
+#ifdef CONFIG_SND_SOC_ELLIPTIC
+#include <elliptic/elliptic_mixer_controls.h>
+#endif
 
 #include "msm-pcm-routing-v2.h"
 #include "msm-pcm-routing-devdep.h"
@@ -44463,6 +44466,9 @@ static int msm_routing_probe(struct snd_soc_component *component)
 #ifdef CONFIG_MSM_INTERNAL_MCLK
 	snd_soc_add_component_controls(component, internal_mclk_control,
 				      ARRAY_SIZE(internal_mclk_control));
+#endif
+#ifdef CONFIG_SND_SOC_ELLIPTIC
+	elliptic_add_component_controls(component);
 #endif
 	return 0;
 }

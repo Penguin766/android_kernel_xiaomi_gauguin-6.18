@@ -23,6 +23,10 @@ static inline int avtimer_init(void)
 	return 0;
 }
 #endif
+#ifdef CONFIG_SND_SOC_ELLIPTIC
+int elliptic_driver_init(void);
+void elliptic_driver_exit(void);
+#endif
 #ifdef CONFIG_MSM_MDF
 int msm_mdf_init(void);
 void msm_mdf_exit(void);

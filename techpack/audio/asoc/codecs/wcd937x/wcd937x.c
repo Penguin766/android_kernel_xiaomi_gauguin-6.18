@@ -363,8 +363,9 @@ static int wcd937x_tx_connect_port(struct snd_soc_component *component,
 	if (ret)
 		return ret;
 
+	/* Keep the DT master port type unless a ChMap control set one */
 	slave_ch_idx = wcd937x_slave_get_slave_ch_val(slv_port_type);
-	if (slave_ch_idx != -EINVAL)
+	if (slave_ch_idx != -EINVAL && wcd937x->tx_master_ch_map[slave_ch_idx])
 		ch_type = wcd937x->tx_master_ch_map[slave_ch_idx];
 
 	dev_dbg(component->dev, "%s slv_ch_idx: %d, mstr_ch_type: %d\n",

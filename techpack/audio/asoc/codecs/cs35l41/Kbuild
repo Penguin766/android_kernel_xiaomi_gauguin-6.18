@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Cirrus Logic CS35L41 smart amplifier (msm-4.19 gauguin driver)
+
+ifeq ($(MODNAME),)
+	AUDIO_ROOT := $(srctree)/techpack/audio
+endif
+
+ccflags-y += -I$(AUDIO_ROOT)/include -I$(AUDIO_ROOT)/include/uapi
+
+obj-$(CONFIG_SND_SOC_CS35L41) += cs35l41_dlkm.o
+cs35l41_dlkm-y := cs35l41.o cs35l41-i2c.o cs35l41-tables.o wm_adsp.o

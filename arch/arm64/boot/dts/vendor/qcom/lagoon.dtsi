@@ -1860,3 +1860,4 @@
 #include "lagoon-audio.dtsi"
 #include "lagoon-sde.dtsi"
 #include "lagoon-gpu.dtsi"
+#include "lagoon-vidc.dtsi"

@@ -50,8 +50,7 @@
 &lagoon_snd {
 	qcom,model = "lito-lagoonqrd-snd-card";
 	qcom,msm-mi2s-master = <1>, <1>, <1>, <1>, <1>, <1>;
-	/* BT SCO/A2DP over SLIMbus needs the NGD controller and btfmslim: not yet */
-	qcom,wcn-btfm = <0>;
+	qcom,wcn-btfm = <1>;
 	qcom,ext-disp-audio-rx = <0>;
 	/* AUX PCM is unused; this driver wants per-direction nodes */
 	qcom,auxpcm-audio-intf = <0>;

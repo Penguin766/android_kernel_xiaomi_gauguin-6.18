@@ -2380,6 +2380,7 @@ static int cam_vfe_bus_acquire_vfe_out(void *bus_priv, void *acquire_args,
 	uint32_t                                format;
 	int                                     num_wm;
 	uint32_t                                client_done_mask;
+	uint32_t                                outmap_index;
 	struct cam_vfe_bus_ver2_priv           *ver2_bus_priv = bus_priv;
 	struct cam_vfe_acquire_args            *acq_args = acquire_args;
 	struct cam_vfe_hw_vfe_out_acquire_args *out_acquire_args;
@@ -2398,16 +2399,18 @@ static int cam_vfe_bus_acquire_vfe_out(void *bus_priv, void *acquire_args,
 	CAM_DBG(CAM_ISP, "Acquiring resource type 0x%x",
 		out_acquire_args->out_port_info->res_type);
 
-	vfe_out_res_id = cam_vfe_bus_get_out_res_id(
-		out_acquire_args->out_port_info->res_type);
-	if (vfe_out_res_id == CAM_VFE_BUS_VER2_VFE_OUT_MAX)
+	vfe_out_res_id = cam_vfe_bus_ver2_get_out_res_id_and_index(
+		ver2_bus_priv, out_acquire_args->out_port_info->res_type,
+		&outmap_index);
+	if ((vfe_out_res_id == CAM_VFE_BUS_VER2_VFE_OUT_MAX) ||
+		(outmap_index >= ver2_bus_priv->num_out))
 		return -ENODEV;
 
 	num_wm = cam_vfe_bus_get_num_wm(vfe_out_res_id, format);
 	if (num_wm < 1)
 		return -EINVAL;
 
-	rsrc_node = &ver2_bus_priv->vfe_out[vfe_out_res_id];
+	rsrc_node = &ver2_bus_priv->vfe_out[outmap_index];
 	if (rsrc_node->res_state != CAM_ISP_RESOURCE_STATE_AVAILABLE) {
 		CAM_ERR(CAM_ISP, "Resource not available: Res_id %d state:%d",
 			vfe_out_res_id, rsrc_node->res_state);
@@ -3924,10 +3927,16 @@ int cam_vfe_bus_dump_wm_data(void *priv, void *cmd_args, uint32_t arg_size)
 	struct cam_vfe_bus_ver2_vfe_out_data      *rsrc_data = NULL;
 	struct cam_vfe_bus_ver2_wm_resource_data  *wm_data   = NULL;
 	int                                        i, wm_idx;
+	uint32_t                                   outmap_index;
 	enum cam_vfe_bus_ver2_vfe_out_type         vfe_out_res_id;
 
-	vfe_out_res_id = cam_vfe_bus_get_out_res_id(event_info->res_id);
-	rsrc_node = &bus_priv->vfe_out[vfe_out_res_id];
+	vfe_out_res_id = cam_vfe_bus_ver2_get_out_res_id_and_index(bus_priv,
+		event_info->res_id, &outmap_index);
+	if ((vfe_out_res_id == CAM_VFE_BUS_VER2_VFE_OUT_MAX) ||
+		(outmap_index >= bus_priv->num_out))
+		return -EINVAL;
+
+	rsrc_node = &bus_priv->vfe_out[outmap_index];
 	rsrc_data = rsrc_node->res_priv;
 	for (i = 0; i < rsrc_data->num_wm; i++) {
 		wm_idx = cam_vfe_bus_get_wm_idx(vfe_out_res_id, i);

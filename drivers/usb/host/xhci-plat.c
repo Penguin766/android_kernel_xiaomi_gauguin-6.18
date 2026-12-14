@@ -420,6 +420,14 @@ static int xhci_generic_plat_probe(struct platform_device *pdev)
 	if (!sysdev)
 		sysdev = &pdev->dev;
 
+	/*
+	 * A dwc3 core whose DMA goes through its parent glue device (and that
+	 * parent's IOMMU) says so with "linux,sysdev_is_parent".
+	 */
+	if (sysdev->parent && dev_of_node(sysdev->parent) &&
+	    device_property_read_bool(sysdev, "linux,sysdev_is_parent"))
+		sysdev = sysdev->parent;
+
 	if (WARN_ON(!sysdev->dma_mask)) {
 		/* Platform did not initialize dma_mask */
 		ret = dma_coerce_mask_and_coherent(sysdev, DMA_BIT_MASK(64));

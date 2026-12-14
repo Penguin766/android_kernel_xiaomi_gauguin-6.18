@@ -112,6 +112,7 @@ static ssize_t double_tap_store(struct kobject *kobj,
 		return -EINVAL;
 
 	ts->db_wakeup = !!val;
+	schedule_work(&ts->switch_mode_work);
 	return count;
 }
 
@@ -1863,6 +1864,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	}
 
 #ifdef CONFIG_TOUCHSCREEN_COMMON
+	INIT_WORK(&ts->switch_mode_work, nvt_switch_mode_work);
 	ret = tp_common_set_double_tap_ops(&double_tap_ops);
 	if (ret < 0)
 		NVT_ERR("%s: Failed to create double_tap node err=%d\n",
@@ -1896,8 +1898,6 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 			NVT_LOG("request irq %d succeed\n", client->irq);
 		}
 	}
-
-	INIT_WORK(&ts->switch_mode_work, nvt_switch_mode_work);
 
 	pm_stay_awake(&client->dev);
 	nvt_lockdown_wq = alloc_workqueue("nvt_lockdown_wq", WQ_UNBOUND | WQ_MEM_RECLAIM, 1);

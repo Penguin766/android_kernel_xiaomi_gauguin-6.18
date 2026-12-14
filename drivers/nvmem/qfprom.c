@@ -494,6 +494,7 @@ static int qfprom_probe(struct platform_device *pdev)
 		.word_size = 1,
 		.id = NVMEM_DEVID_AUTO,
 		.reg_read = qfprom_reg_read,
+		.add_legacy_fixed_of_cells = true,
 	};
 	struct device *dev = &pdev->dev;
 	struct resource *res;

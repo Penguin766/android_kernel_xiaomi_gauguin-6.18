@@ -297,6 +297,7 @@ struct dsi_panel {
 	bool ulps_suspend_enabled;
 	bool allow_phy_power_off;
 	bool reset_gpio_always_on;
+	bool tddi_doubleclick_flag;
 	bool calibration_enabled;
 	atomic_t esd_recovery_pending;
 
@@ -470,4 +471,6 @@ int dsi_panel_create_cmd_packets(const char *data, u32 length, u32 count,
 void dsi_panel_destroy_cmd_packets(struct dsi_panel_cmd_set *set);
 
 void dsi_panel_dealloc_cmd_packets(struct dsi_panel_cmd_set *set);
+
+void dsi_panel_doubleclick_enable(bool on);
 #endif /* _DSI_PANEL_H_ */

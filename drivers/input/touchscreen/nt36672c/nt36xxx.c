@@ -72,13 +72,8 @@ static void nvt_panel_event_cb(enum panel_event_notifier_tag tag,
 		struct panel_event_notification *notification, void *pvt_data);
 static int32_t nvt_ts_suspend(struct device *dev);
 static int32_t nvt_ts_resume(struct device *dev);
-/*
- * Provided by the Xiaomi DSI panel code (keeps the TDDI panel powered for
- * double-tap wake); no-op until the display techpack is built.
- */
-void __weak dsi_panel_doubleclick_enable(bool on)
-{
-}
+/* Keeps the TDDI panel powered for double-tap wake (dsi_panel.c) */
+extern void dsi_panel_doubleclick_enable(bool on);
 uint32_t ENG_RST_ADDR  = 0x7FFF80;
 uint32_t SWRST_N8_ADDR = 0; /* read from dtsi */
 uint32_t SPI_RD_FAST_ADDR = 0; /* read from dtsi */

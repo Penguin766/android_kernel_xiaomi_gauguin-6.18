@@ -371,7 +371,9 @@ static int dsi_panel_power_on(struct dsi_panel *panel)
 {
 	int rc = 0;
 
-	rc = dsi_pwr_enable_regulator(&panel->power_info, true);
+	/* Left on by power off for double-tap wake */
+	if (!panel->tddi_doubleclick_flag)
+		rc = dsi_pwr_enable_regulator(&panel->power_info, true);
 	if (rc) {
 		DSI_ERR("[%s] failed to enable vregs, rc=%d\n",
 				panel->name, rc);
@@ -415,8 +417,12 @@ static int dsi_panel_power_off(struct dsi_panel *panel)
 	if (gpio_is_valid(panel->reset_config.disp_en_gpio))
 		gpio_set_value_cansleep(panel->reset_config.disp_en_gpio, 0);
 
+	/*
+	 * The touch controller is part of the TDDI panel IC and keeps running
+	 * in gesture mode only while the panel stays out of reset and powered.
+	 */
 	if (gpio_is_valid(panel->reset_config.reset_gpio) &&
-					!panel->reset_gpio_always_on)
+	    !panel->reset_gpio_always_on && !panel->tddi_doubleclick_flag)
 		gpio_set_value_cansleep(panel->reset_config.reset_gpio, 0);
 
 	if (gpio_is_valid(panel->reset_config.lcd_mode_sel_gpio))
@@ -435,7 +441,8 @@ static int dsi_panel_power_off(struct dsi_panel *panel)
 		       rc);
 	}
 
-	rc = dsi_pwr_enable_regulator(&panel->power_info, false);
+	if (!panel->tddi_doubleclick_flag)
+		rc = dsi_pwr_enable_regulator(&panel->power_info, false);
 	if (rc)
 		DSI_ERR("[%s] failed to enable vregs, rc=%d\n",
 				panel->name, rc);
@@ -6015,3 +6022,12 @@ error:
 	mutex_unlock(&panel->panel_lock);
 	return rc;
 }
+
+void dsi_panel_doubleclick_enable(bool on)
+{
+	struct dsi_display *display = get_main_display();
+
+	if (display && display->panel)
+		display->panel->tddi_doubleclick_flag = on;
+}
+EXPORT_SYMBOL(dsi_panel_doubleclick_enable);

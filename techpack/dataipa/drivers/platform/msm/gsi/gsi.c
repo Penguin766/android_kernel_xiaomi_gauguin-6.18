@@ -1298,6 +1298,10 @@ int gsi_map_base(phys_addr_t gsi_base_addr, u32 gsi_size, enum gsi_ver ver)
 		return -GSI_STATUS_NODEV;
 	}
 
+	/* A deferred IPA probe leaves the previous mapping behind */
+	if (gsi_ctx->base)
+		gsi_unmap_base();
+
 	gsi_ctx->base = devm_ioremap(
 		gsi_ctx->dev, gsi_base_addr, gsi_size);
 
@@ -1330,6 +1334,7 @@ int gsi_unmap_base(void)
 		return -GSI_STATUS_INVALID_PARAMS;
 	}
 
+	gsihal_destroy();
 	devm_iounmap(gsi_ctx->dev, gsi_ctx->base);
 
 	gsi_ctx->base = NULL;

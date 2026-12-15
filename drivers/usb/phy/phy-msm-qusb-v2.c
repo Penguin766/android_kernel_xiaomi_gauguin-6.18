@@ -128,6 +128,7 @@ struct qusb_phy {
 	bool			cable_connected;
 	bool			suspended;
 	bool			dpdm_enable;
+	bool			power_on;
 
 	struct regulator_desc	dpdm_rdesc;
 	struct regulator_dev	*dpdm_rdev;
@@ -677,8 +678,10 @@ static void qusb_phy_shutdown(struct usb_phy *phy)
 
 	dev_dbg(phy->dev, "%s\n", __func__);
 
-	qusb_phy_disable_power(qphy);
-
+	if (qphy->power_on) {
+		qusb_phy_disable_power(qphy);
+		qphy->power_on = false;
+	}
 }
 
 static u32 qusb_phy_get_linestate(struct qusb_phy *qphy)
@@ -768,7 +771,10 @@ suspend:
 					qphy->base + qphy->phy_reg[INTR_CTRL]);
 				qusb_phy_reset(qphy);
 				qusb_phy_enable_clocks(qphy, false);
-				qusb_phy_disable_power(qphy);
+				if (qphy->power_on) {
+					qusb_phy_disable_power(qphy);
+					qphy->power_on = false;
+				}
 			}
 		}
 		qphy->suspended = true;
@@ -801,7 +807,8 @@ suspend:
 				wmb();
 			}
 		} else { /* Cable connect case */
-			qusb_phy_enable_power(qphy);
+			if (!qphy->power_on && !qusb_phy_enable_power(qphy))
+				qphy->power_on = true;
 			qusb_phy_enable_clocks(qphy, true);
 		}
 		qphy->suspended = false;
@@ -1319,8 +1326,9 @@ static int qusb_phy_probe(struct platform_device *pdev)
 	 * kernel boot till USB phy driver is initialized based on cable status,
 	 * keep LDOs on here.
 	 */
-	if (qphy->eud_enable_reg && readl_relaxed(qphy->eud_enable_reg))
-		qusb_phy_enable_power(qphy);
+	if (qphy->eud_enable_reg && readl_relaxed(qphy->eud_enable_reg) &&
+	    !qusb_phy_enable_power(qphy))
+		qphy->power_on = true;
 
 	return ret;
 }

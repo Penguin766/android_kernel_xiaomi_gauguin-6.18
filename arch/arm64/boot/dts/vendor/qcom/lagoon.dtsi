@@ -920,6 +920,8 @@
 		reg = <0x1e00000 0x84000>,
 		      <0x1e04000 0x23000>;
 		reg-names = "ipa-base", "gsi-base";
+		#address-cells = <1>;
+		#size-cells = <1>;
 		interrupts = <GIC_SPI 311 IRQ_TYPE_LEVEL_HIGH>,
 			     <GIC_SPI 432 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "ipa-irq", "gsi-irq";

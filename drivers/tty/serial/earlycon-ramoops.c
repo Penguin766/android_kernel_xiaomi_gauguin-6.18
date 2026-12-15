@@ -17,8 +17,11 @@
 #include <linux/init.h>
 #include <linux/io.h>
 #include <linux/kernel.h>
+#include <linux/mm.h>
 #include <linux/serial_core.h>
 #include <linux/sizes.h>
+#include <linux/slab.h>
+#include <linux/vmalloc.h>
 
 #include <asm/early_ioremap.h>
 
@@ -88,7 +91,34 @@ static int __init earlycon_ramoops_setup(struct earlycon_device *dev,
 }
 EARLYCON_DECLARE(ramoops, earlycon_ramoops_setup);
 
-/* Move off the early fixmap mapping once ioremap() works. */
+/*
+ * The zone is normally reserved RAM, which ioremap() refuses, so map it
+ * the way pstore maps its RAM zones.
+ */
+static void __iomem *earlycon_ramoops_map(phys_addr_t phys, size_t size)
+{
+	unsigned long offset = offset_in_page(phys);
+	unsigned int i, count;
+	struct page **pages;
+	void *vaddr;
+
+	if (!pfn_valid(PHYS_PFN(phys)))
+		return ioremap(phys, size);
+
+	count = DIV_ROUND_UP(offset + size, PAGE_SIZE);
+	pages = kmalloc_array(count, sizeof(*pages), GFP_KERNEL);
+	if (!pages)
+		return NULL;
+	for (i = 0; i < count; i++)
+		pages[i] = pfn_to_page(PHYS_PFN(phys) + i);
+	vaddr = vmap(pages, count, VM_MAP | VM_IOREMAP,
+		     pgprot_writecombine(PAGE_KERNEL));
+	kfree(pages);
+
+	return vaddr ? (void __iomem *)(vaddr + offset) : NULL;
+}
+
+/* Move off the early fixmap mapping, which must not outlive boot. */
 static int __init earlycon_ramoops_remap(void)
 {
 	struct ramoops_buffer __iomem *old = rbuf, *new;
@@ -96,10 +126,9 @@ static int __init earlycon_ramoops_remap(void)
 	if (!old)
 		return 0;
 
-	new = ioremap(rbuf_phys, rbuf_map_size);
-	if (!new)
-		return 0;
+	new = earlycon_ramoops_map(rbuf_phys, rbuf_map_size);
 
+	/* Without a mapping, stop logging rather than keep the fixmap one */
 	console_lock();
 	rbuf = new;
 	console_unlock();

@@ -154,7 +154,6 @@ static const struct regulator_ops pm8008_regulator_ops = {
 	.list_voltage		= regulator_list_voltage_linear,
 	.map_voltage		= pm8008_regulator_map_voltage,
 	.set_voltage		= pm8008_regulator_set_voltage,
-	.set_voltage_sel	= pm8008_regulator_set_voltage_sel,
 	.get_voltage_sel	= pm8008_regulator_get_voltage_sel,
 	.enable			= regulator_enable_regmap,
 	.disable		= regulator_disable_regmap,

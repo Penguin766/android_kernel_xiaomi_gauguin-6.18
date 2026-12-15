@@ -21,6 +21,8 @@
 &audio_apr {
 	q6core: qcom,q6core-audio {
 		compatible = "qcom,q6core-audio";
+		#address-cells = <1>;
+		#size-cells = <1>;
 
 		lpass_core_hw_vote: vote_lpass_core_hw {
 			compatible = "qcom,audio-ref-clk";
@@ -36,6 +38,8 @@
 
 		bolero: bolero-cdc {
 			compatible = "qcom,bolero-codec";
+			#address-cells = <1>;
+			#size-cells = <1>;
 			clock-names = "lpass_core_hw_vote",
 					"lpass_audio_hw_vote";
 			clocks = <&lpass_core_hw_vote 0>,

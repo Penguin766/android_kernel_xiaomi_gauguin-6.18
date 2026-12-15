@@ -15,6 +15,12 @@ int x509_load_certificate_list(const u8 cert_list[],
 	p = cert_list;
 	end = p + list_size;
 	while (p < end) {
+		/* Skip the zero padding that may follow a certificate */
+		if (!*p) {
+			p++;
+			continue;
+		}
+
 		/* Each cert begins with an ASN.1 SEQUENCE tag and must be more
 		 * than 256 bytes in size.
 		 */

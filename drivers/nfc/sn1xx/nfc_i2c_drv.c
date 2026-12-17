@@ -156,6 +156,11 @@ ssize_t nfc_i2c_dev_read(struct file *filp, char __user *buf,
 				goto err;
 			}
 
+			if (nfc_dev->release_read) {
+				ret = 0;
+				goto err;
+			}
+
 			pr_warn("%s: spurious interrupt detected\n", __func__);
 		}
 	}
@@ -248,6 +253,7 @@ static const struct file_operations nfc_i2c_dev_fops = {
 	.write = nfc_i2c_dev_write,
 	.open = nfc_dev_open,
 	.release = nfc_dev_close,
+	.flush = nfc_dev_flush,
 	.unlocked_ioctl = nfc_dev_ioctl,
 #ifdef CONFIG_COMPAT
 	.compat_ioctl = nfc_compat_dev_ioctl,

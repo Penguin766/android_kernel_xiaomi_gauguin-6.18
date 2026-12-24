@@ -1655,6 +1655,11 @@ static int rpmh_rsc_pd_cb(struct notifier_block *nb,
 	return NOTIFY_OK;
 }
 
+static void rpmh_rsc_cpu_pm_unregister(void *data)
+{
+	cpu_pm_unregister_notifier(data);
+}
+
 static int rpmh_rsc_pd_attach(struct rsc_drv *drv)
 {
 	int ret;
@@ -1815,7 +1820,15 @@ static int rpmh_rsc_probe(struct platform_device *pdev)
 		} else if (!solver_config &&
 			   !of_find_property(dn, "qcom,hw-channel", NULL)) {
 			drv[i].rsc_pm.notifier_call = rpmh_rsc_cpu_pm_callback;
-			cpu_pm_register_notifier(&drv[i].rsc_pm);
+			ret = cpu_pm_register_notifier(&drv[i].rsc_pm);
+			if (ret)
+				return ret;
+
+			ret = devm_add_action_or_reset(&pdev->dev,
+						       rpmh_rsc_cpu_pm_unregister,
+						       &drv[i].rsc_pm);
+			if (ret)
+				return ret;
 		} else if (solver_config) {
 			drv[i].client.flags = SOLVER_PRESENT;
 		} else {

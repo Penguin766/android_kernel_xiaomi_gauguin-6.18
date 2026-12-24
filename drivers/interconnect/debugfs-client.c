@@ -3,8 +3,12 @@
  * Copyright (c) 2023, Qualcomm Innovation Center, Inc. All rights reserved.
  */
 #include <linux/debugfs.h>
+#include <linux/fs.h>
 #include <linux/interconnect.h>
 #include <linux/platform_device.h>
+#include <linux/slab.h>
+#include <linux/string.h>
+#include <linux/uaccess.h>
 
 #include "internal.h"
 
@@ -136,6 +140,57 @@ out:
 
 DEFINE_DEBUGFS_ATTRIBUTE(icc_commit_fops, NULL, icc_commit_set, "%llu\n");
 
+static ssize_t icc_node_name_read(struct file *file, char __user *buf,
+				  size_t count, loff_t *ppos)
+{
+	char **name = file->private_data;
+	char *copy;
+	ssize_t ret;
+
+	mutex_lock(&debugfs_lock);
+	copy = kasprintf(GFP_KERNEL, "%s\n", *name);
+	mutex_unlock(&debugfs_lock);
+	if (!copy)
+		return -ENOMEM;
+
+	ret = simple_read_from_buffer(buf, count, ppos, copy, strlen(copy));
+	kfree(copy);
+
+	return ret;
+}
+
+static ssize_t icc_node_name_write(struct file *file, const char __user *buf,
+				   size_t count, loff_t *ppos)
+{
+	char **name = file->private_data;
+	char *new, *old;
+
+	if (*ppos)
+		return -EINVAL;
+
+	new = memdup_user_nul(buf, count);
+	if (IS_ERR(new))
+		return PTR_ERR(new);
+
+	strim(new);
+
+	mutex_lock(&debugfs_lock);
+	old = *name;
+	*name = new;
+	mutex_unlock(&debugfs_lock);
+
+	kfree(old);
+
+	return count;
+}
+
+static const struct file_operations icc_node_name_fops = {
+	.open = simple_open,
+	.read = icc_node_name_read,
+	.write = icc_node_name_write,
+	.llseek = default_llseek,
+};
+
 int icc_debugfs_client_init(struct dentry *icc_dir)
 {
 	struct dentry *client_dir;
@@ -160,8 +215,10 @@ int icc_debugfs_client_init(struct dentry *icc_dir)
 
 	client_dir = debugfs_create_dir("test_client", icc_dir);
 
-	debugfs_create_str("src_node", 0600, client_dir, &src_node);
-	debugfs_create_str("dst_node", 0600, client_dir, &dst_node);
+	debugfs_create_file("src_node", 0600, client_dir, &src_node,
+			    &icc_node_name_fops);
+	debugfs_create_file("dst_node", 0600, client_dir, &dst_node,
+			    &icc_node_name_fops);
 	debugfs_create_file("get", 0200, client_dir, NULL, &icc_get_fops);
 	debugfs_create_u32("avg_bw", 0600, client_dir, &avg_bw);
 	debugfs_create_u32("peak_bw", 0600, client_dir, &peak_bw);

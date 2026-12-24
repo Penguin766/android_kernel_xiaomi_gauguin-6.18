@@ -1861,6 +1861,10 @@ static int genl_bind(struct net *net, int group)
 		break;
 	}
 
+	/* netmgrd joins a fixed group ID that no family owns */
+	if (ret == -ENOENT && ns_capable(net->user_ns, CAP_NET_ADMIN))
+		ret = 0;
+
 	up_read(&cb_lock);
 	return ret;
 }

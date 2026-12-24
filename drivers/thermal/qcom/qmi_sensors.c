@@ -601,7 +601,7 @@ static int of_get_qmi_ts_platform_data(struct device *dev)
 						QMI_CLIENT_NAME_LENGTH);
 			/* Check for supported qmi sensors */
 			for (i = 0; i < QMI_TS_MAX_NR; i++) {
-				if (!strcmp(sensor_clients[i],
+				if (!strcasecmp(sensor_clients[i],
 							qmi_sens->qmi_name))
 					break;
 			}

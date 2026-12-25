@@ -149,6 +149,12 @@ struct qusb_phy {
 	u8                      bias_ctrl2;
 
 	bool			override_bias_ctrl2;
+
+	struct power_supply	*usb_psy;
+	struct work_struct	vbus_draw_work;
+	struct notifier_block	psy_nb;
+	unsigned int		vbus_draw_ma;
+	int			vbus_draw_sent;
 };
 
 static void qusb_phy_enable_clocks(struct qusb_phy *qphy, bool on)
@@ -829,6 +835,77 @@ static int qusb_phy_notify_connect(struct usb_phy *phy,
 	return 0;
 }
 
+static void qusb_phy_vbus_draw_work(struct work_struct *w)
+{
+	struct qusb_phy *qphy = container_of(w, struct qusb_phy,
+					     vbus_draw_work);
+	union power_supply_propval pval = {0};
+	unsigned int mA = READ_ONCE(qphy->vbus_draw_ma);
+	int ret;
+
+	if (!qphy->usb_psy) {
+		qphy->usb_psy = power_supply_get_by_name("usb");
+		if (!qphy->usb_psy)
+			return;
+	}
+
+	ret = power_supply_get_property(qphy->usb_psy,
+					POWER_SUPPLY_PROP_REAL_TYPE, &pval);
+	if (ret)
+		return;
+
+	switch (pval.intval) {
+	case POWER_SUPPLY_TYPE_USB_FLOAT:
+		if (mA == 2)
+			return;
+		pval.intval = mA ? 1000 * mA : -ETIMEDOUT;
+		break;
+	case POWER_SUPPLY_TYPE_USB:
+		pval.intval = 1000 * mA;
+		break;
+	default:
+		qphy->vbus_draw_sent = -1;
+		return;
+	}
+
+	if (qphy->vbus_draw_sent == pval.intval)
+		return;
+
+	dev_dbg(qphy->phy.dev, "vbus draw %u mA\n", mA);
+	ret = power_supply_set_property(qphy->usb_psy,
+					POWER_SUPPLY_PROP_SDP_CURRENT_MAX, &pval);
+	if (ret) {
+		dev_err(qphy->phy.dev, "failed to set SDP current: %d\n", ret);
+		return;
+	}
+	qphy->vbus_draw_sent = pval.intval;
+}
+
+static int qusb_phy_psy_notifier(struct notifier_block *nb,
+				 unsigned long event, void *data)
+{
+	struct qusb_phy *qphy = container_of(nb, struct qusb_phy, psy_nb);
+	struct power_supply *psy = data;
+
+	if (event != PSY_EVENT_PROP_CHANGED || strcmp(psy->desc->name, "usb"))
+		return NOTIFY_DONE;
+
+	if (READ_ONCE(qphy->vbus_draw_ma))
+		schedule_work(&qphy->vbus_draw_work);
+
+	return NOTIFY_OK;
+}
+
+static int qusb_phy_set_power(struct usb_phy *phy, unsigned int mA)
+{
+	struct qusb_phy *qphy = container_of(phy, struct qusb_phy, phy);
+
+	WRITE_ONCE(qphy->vbus_draw_ma, mA);
+	schedule_work(&qphy->vbus_draw_work);
+
+	return 0;
+}
+
 static int qusb_phy_notify_disconnect(struct usb_phy *phy,
 					enum usb_device_speed speed)
 {
@@ -1309,6 +1386,9 @@ static int qusb_phy_probe(struct platform_device *pdev)
 	qphy->phy.notify_connect        = qusb_phy_notify_connect;
 	qphy->phy.notify_disconnect     = qusb_phy_notify_disconnect;
 	qphy->phy.charger_detect	= usb_phy_drive_dp_pulse;
+	qphy->phy.set_power		= qusb_phy_set_power;
+	INIT_WORK(&qphy->vbus_draw_work, qusb_phy_vbus_draw_work);
+	qphy->vbus_draw_sent = -1;
 
 	ret = usb_add_phy_dev(&qphy->phy);
 	if (ret)
@@ -1330,6 +1410,13 @@ static int qusb_phy_probe(struct platform_device *pdev)
 	    !qusb_phy_enable_power(qphy))
 		qphy->power_on = true;
 
+	if (!ret) {
+		qphy->psy_nb.notifier_call = qusb_phy_psy_notifier;
+		ret = power_supply_reg_notifier(&qphy->psy_nb);
+		if (ret)
+			usb_remove_phy(&qphy->phy);
+	}
+
 	return ret;
 }
 
@@ -1338,6 +1425,10 @@ static void qusb_phy_remove(struct platform_device *pdev)
 	struct qusb_phy *qphy = platform_get_drvdata(pdev);
 
 	usb_remove_phy(&qphy->phy);
+	power_supply_unreg_notifier(&qphy->psy_nb);
+	cancel_work_sync(&qphy->vbus_draw_work);
+	if (qphy->usb_psy)
+		power_supply_put(qphy->usb_psy);
 	qphy->cable_connected = false;
 	qusb_phy_set_suspend(&qphy->phy, true);
 	debugfs_remove_recursive(qphy->root);

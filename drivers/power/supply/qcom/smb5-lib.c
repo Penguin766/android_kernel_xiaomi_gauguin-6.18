@@ -6602,7 +6602,7 @@ out:
 	if (main_charge_type == POWER_SUPPLY_CHARGE_TYPE_TAPER
 			&& (capacity > step_soc_th)
 			&& (chg->index_vfloat < (MAX_STEP_ENTRIES - 1))
-			&& (ibat_ua <= (chg->six_pin_step_cfg[chg->index_vfloat + 1].fcc_step_ua
+			&& (ibat_ua <= (int)(chg->six_pin_step_cfg[chg->index_vfloat + 1].fcc_step_ua
 					+ TAPER_IBAT_TRH_HYS_UA)) && !chg->health_not_good)
 		chg->trigger_taper_count++;
 	else

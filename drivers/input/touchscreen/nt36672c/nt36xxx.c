@@ -1911,6 +1911,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	INIT_DELAYED_WORK(&ts->nvt_lockdown_work, get_lockdown_info);
 	/* please make sure boot update start after display reset(RESX) sequence*/
 	queue_delayed_work(nvt_lockdown_wq, &ts->nvt_lockdown_work, msecs_to_jiffies(1000));
+	nvt_match_fw();
 
 #if WAKEUP_GESTURE
 	device_init_wakeup(&ts->input_dev->dev, 1);
